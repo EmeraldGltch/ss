@@ -13,10 +13,14 @@ typedef enum {
 } OSShutdownPass;
 
 typedef enum {
+    OS_SD_EVENT_FATALERR = 0,
+    OS_SD_EVENT_REBOOT = 1,
     OS_SD_EVENT_SHUTDOWN = 2,
+    OS_SD_EVENT_IDLE = 3,
     OS_SD_EVENT_RESTART = 4,
     OS_SD_EVENT_RETURN_TO_MENU = 5,
-    OS_SD_EVENT_LAUNCH_APP = 6,
+    OS_SD_EVENT_EXEC = 6,
+    OS_SD_EVENT_LAUNCH = 7
 } OSShutdownEvent;
 
 typedef struct OSShutdownFunctionInfo {

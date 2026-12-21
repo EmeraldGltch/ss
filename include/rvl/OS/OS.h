@@ -3,7 +3,7 @@
 #include "common.h"
 #include "rvl/OS/OSContext.h"
 #include "rvl/OS/OSExec.h"
-
+#include "rvl/OS/OSTime.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -71,11 +71,11 @@ typedef void (*OSExceptionHandler)(u8 type, OSContext *ctx);
 extern BOOL __OSInIPL;
 extern BOOL __OSInNandBoot;
 extern BOOL __OSIsGcam;
-extern s64 __OSStartTime;
+extern OSTime __OSStartTime;
 extern OSExecParams __OSRebootParams;
 
 void __OSFPRInit(void);
-u32 __OSGetHollywoodRev(void);
+// u32 __OSGetHollywoodRev(void); // Where was this found in the dol file? I can't find it anywhere.
 void __OSGetIOSRev(OSIOSRev *rev);
 u32 OSGetConsoleType(void);
 void OSInit(void);
@@ -86,7 +86,7 @@ void __OSPSInit(void);
 u32 __OSGetDIConfig(void);
 void OSRegisterVersion(const char *ver);
 const char *OSGetAppGamename(void);
-u8 OSGetAppType(void);
+const u8 OSGetAppType(void);
 
 #ifdef __cplusplus
 }

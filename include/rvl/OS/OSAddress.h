@@ -7,9 +7,7 @@
 extern "C" {
 #endif
 
-static inline void *OSPhysicalToCached(u32 ofs) {
-    return (void *)(ofs + 0x80000000);
-}
+#define OSPhysicalToCached(paddr) ((void*)((u32)(paddr) + 0x80000000))
 
 static inline void *OSPhysicalToUncached(u32 ofs) {
     return (void *)(ofs + 0xC0000000);

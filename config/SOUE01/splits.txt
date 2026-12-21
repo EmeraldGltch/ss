@@ -3230,8 +3230,8 @@ revolution/base/PPCArch.c:
 
 revolution/os/OS.c:
 	.text       start:0x803A1EC0 end:0x803A33A0 align:16
-	.data       start:0x80550CD8 end:0x805510E8
-	.sdata      start:0x80574920 end:0x80574950
+	.data       start:0x80550CD8 end:0x805510E4
+	.sdata      start:0x80574920 end:0x8057494C
 	.sbss       start:0x80575F80 end:0x80575FC8
 	.sdata2     start:0x8057E6D0 end:0x8057E6D8
 	.bss        start:0x805E6960 end:0x805E69D0
@@ -3272,8 +3272,8 @@ revolution/os/OSError.c:
 revolution/os/OSExec.c:
 	.text       start:0x803A5B30 end:0x803A73D8 align:16
 	.data       start:0x80551798 end:0x80551AE8
-	.sdata      start:0x80574968 end:0x80574978
-	.sbss       start:0x80575FE8 end:0x80576000
+	.sdata      start:0x80574968 end:0x80574973
+	.sbss       start:0x80575FE8 end:0x80575FFC
 	.bss        start:0x805E6A20 end:0x805E6A40
 
 revolution/os/OSFatal.c:
