@@ -1456,7 +1456,7 @@ config.libs = [
             Object(NonMatching, "revolution/os/OSRtc.c"),
             Object(NonMatching, "revolution/os/OSSync.c"),
             Object(NonMatching, "revolution/os/OSThread.c"),
-            Object(NonMatching, "revolution/os/OSTime.c"),
+            Object(Matching, "revolution/os/OSTime.c"),
             Object(NonMatching, "revolution/os/OSUtf.c"),
             Object(NonMatching, "revolution/os/OSIpc.c"),
             Object(NonMatching, "revolution/os/OSStateTM.c"),
