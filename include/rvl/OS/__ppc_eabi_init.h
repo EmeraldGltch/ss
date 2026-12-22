@@ -1,6 +1,7 @@
 #ifndef RVL_SDK_OS_PPC_EABI_INIT_H
 #define RVL_SDK_OS_PPC_EABI_INIT_H
 #include "common.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -53,6 +54,10 @@ DECL_ROM_SECTION(extabindex);
 DECL_ROM_SECTION(_text);
 DECL_ROM_SECTION(_ctors);
 DECL_ROM_SECTION(_dtors);
+
+typedef void (*VoidFunc)(void);
+extern const VoidFunc _ctors[];
+extern const VoidFunc _dtors[];
 DECL_ROM_SECTION(_rodata);
 DECL_ROM_SECTION(_data);
 DECL_ROM_SECTION(_sdata);
