@@ -3,6 +3,8 @@
 #include "rvl/DVD.h"
 #include "rvl/SC.h"
 
+extern u32 __PADSpec;
+
 OSTime __OSStartTime;
 
 OSExecParams __OSRebootParams;
