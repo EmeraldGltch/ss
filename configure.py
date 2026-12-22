@@ -1467,7 +1467,7 @@ config.libs = [
             Object(NonMatching, "revolution/os/OSNandbootInfo.c"),
             Object(NonMatching, "revolution/os/OSPlayTime.c"),
             Object(NonMatching, "revolution/os/OSCrc.c"),
-            Object(NonMatching, "revolution/os/OSLaunch.c"),
+            Object(Matching, "revolution/os/OSLaunch.c"),
             Object(NonMatching, "revolution/os/__ppc_eabi_init.c"),
             Object(NonMatching, "revolution/exi/EXIBios.c"),
             Object(NonMatching, "revolution/exi/EXIUart.c"),

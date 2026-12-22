@@ -13,6 +13,8 @@ extern "C" {
 #define NAND_BANNER_TEXTURE_SIZE 0x6000
 #define NAND_BANNER_ICON_TEXTURE_SIZE 0x1200
 
+#define NAND_MAX_PATH 64
+
 // Forward declarations
 typedef struct NANDCommandBlock;
 
