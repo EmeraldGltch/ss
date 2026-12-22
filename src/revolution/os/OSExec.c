@@ -3,9 +3,6 @@
 #include <rvl/nand.h>
 #include <printf.h>
 
-extern u32 __OSNextPartitionId;
-extern u32 __OSNextPartitionOffset;
-
 static volatile BOOL Prepared;
 BOOL __OSInReboot;
 static vu32 sDVDLowIntType;
