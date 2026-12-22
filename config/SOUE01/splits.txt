@@ -3375,7 +3375,7 @@ revolution/os/OSNet.c:
 
 revolution/os/OSNandbootInfo.c:
 	.text       start:0x803AF7A0 end:0x803AF9A8 align:16
-	.data       start:0x8055EA30 end:0x8055EA50
+	.data       start:0x8055EA30 end:0x8055EA4A
 
 revolution/os/OSPlayTime.c:
 	.text       start:0x803AF9B0 end:0x803B0188 align:16

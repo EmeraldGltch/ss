@@ -1464,7 +1464,7 @@ config.libs = [
             Object(NonMatching, "revolution/os/OSPlayRecord.c"),
             Object(NonMatching, "revolution/os/OSStateFlags.c"),
             Object(NonMatching, "revolution/os/OSNet.c"),
-            Object(NonMatching, "revolution/os/OSNandbootInfo.c"),
+            Object(Matching, "revolution/os/OSNandbootInfo.c"),
             Object(NonMatching, "revolution/os/OSPlayTime.c"),
             Object(NonMatching, "revolution/os/OSCrc.c"),
             Object(Matching, "revolution/os/OSLaunch.c"),
