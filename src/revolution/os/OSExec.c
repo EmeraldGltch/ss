@@ -3,20 +3,6 @@
 #include <rvl/nand.h>
 #include <printf.h>
 
-typedef void (*OSLowCallback)(u32 type);
-
-extern OSExecParams* __OSExecParams;
-
-extern u32 bootThisDol;
-
-extern u32 __OSCurrentAppName;
-extern u8 __OSCurrentAppType;
-extern u8 __OSLaunchAppType;
-extern u8 __OSNextAppType;
-
-extern u32 __OSNandTitleLaunchCode;
-extern u32 __OSNandTitleReturnCode;
-
 extern u32 __OSNextPartitionId;
 extern u32 __OSNextPartitionOffset;
 
