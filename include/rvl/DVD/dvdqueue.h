@@ -18,11 +18,13 @@ typedef enum {
 } DVDQueuePriority;
 
 void __DVDClearWaitingQueue(void);
-BOOL __DVDPushWaitingQueue(s32 prio, DVDCommandBlock *block);
+int __DVDPushWaitingQueue(s32 prio, DVDCommandBlock *block);
 DVDCommandBlock *__DVDPopWaitingQueue(void);
-BOOL __DVDCheckWaitingQueue(void);
+int __DVDCheckWaitingQueue(void);
 DVDCommandBlock *__DVDGetNextWaitingQueue(void);
-BOOL __DVDDequeueWaitingQueue(const DVDCommandBlock *block);
+int __DVDDequeueWaitingQueue(DVDCommandBlock *block);
+int __DVDIsBlockInWaitingQueue(DVDCommandBlock *block);
+void DVDDumpWaitingQueue(void);
 
 #ifdef __cplusplus
 }

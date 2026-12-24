@@ -524,7 +524,7 @@ inline MTX34 *MTX34Mult(MTX34 *out, const MTX34 *a, const MTX34 *b) {
 }
 
 inline MTX34 *MTX34MultArray(MTX34 *out, const MTX34 *p1, const MTX34 *src, u32 len) {
-    MTXConcatArray(*p1, *src, *out, len);
+    MTXConcatArray(*p1, &src->mtx, &out->mtx, len);
     return out;
 }
 

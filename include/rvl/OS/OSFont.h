@@ -20,6 +20,9 @@ typedef enum {
     OS_FONT_ENCODE_MAX
 } OSFontEncode;
 
+#define OS_FONT_ROM_SIZE_ANSI 0x3000
+#define OS_FONT_ROM_SIZE_SJIS 0x4D000
+
 typedef struct OSFontHeader {
     u16 type;          // at 0x0
     u16 firstChar;     // at 0x2
@@ -33,12 +36,24 @@ typedef struct OSFontHeader {
     u16 cellHeight;    // at 0x12
     u32 sheetSize;     // at 0x14
     u16 sheetFormat;   // at 0x18
-    u16 sheetNumCol;   // at 0x1A
-    u16 sheetNumRow;   // at 0x1C
+    union {
+        u16 sheetNumCol;   // at 0x1A
+        u16 sheetColumn;
+    };
+    union {
+        u16 sheetNumRow;   // at 0x1C
+        u16 sheetRow;
+    };
     u16 sheetWidth;    // at 0x1E
     u16 sheetHeight;   // at 0x20
-    u16 widthTableOfs; // at 0x22
-    u32 sheetImageOfs; // at 0x24
+    union {
+        u16 widthTableOfs; // at 0x22
+        u16 widthTable;
+    };
+    union {
+        u32 sheetImageOfs; // at 0x24
+        u32 sheetImage;
+    };
     u32 sheetFullSize; // at 0x28
     u8 c0;             // at 0x2C
     u8 c1;             // at 0x2D
@@ -49,10 +64,10 @@ typedef struct OSFontHeader {
 u16 OSGetFontEncode(void);
 u16 OSSetFontEncode(u16 encode);
 u32 OSLoadFont(OSFontHeader *font, void *dst);
-const char *OSGetFontTexel(const char *str, void *dst, s32 xOfs, s32 arg3, u32 *widthOut);
+char *OSGetFontTexel(const char *str, void *dst, s32 xOfs, s32 arg3, u32 *widthOut);
 BOOL OSInitFont(OSFontHeader *font);
-const char *OSGetFontTexture(const char *str, void **texOut, u32 *xOut, u32 *yOut, u32 *widthOut);
-const char *OSGetFontWidth(const char *str, u32 *widthOut);
+char *OSGetFontTexture(const char *str, void **texOut, u32 *xOut, u32 *yOut, u32 *widthOut);
+char *OSGetFontWidth(const char *str, u32 *widthOut);
 
 #ifdef __cplusplus
 }

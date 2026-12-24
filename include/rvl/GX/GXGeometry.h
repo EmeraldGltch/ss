@@ -13,8 +13,10 @@ static void GXEnd(void);
 
 #define GXEnd()
 
-void GXSetLineWidth(u8 width, u32 offset);
-void GXSetPointSize(u8 size, u32 offset);
+void GXSetLineWidth(u8 width, GXTexOffset offset);
+void GXSetPointSize(u8 size, GXTexOffset offset);
+void GXGetLineWidth(u8 *width, GXTexOffset *texOffsets);
+void GXGetPointSize(u8 *pointSize, GXTexOffset *texOffsets);
 void GXEnableTexOffsets(GXTexCoordID coordId, GXBool lineOfs, GXBool pointOfs);
 void GXSetCullMode(GXCullMode mode);
 void GXGetCullMode(GXCullMode *out);

@@ -13,12 +13,17 @@ typedef f32 Mtx33[3][3];
 typedef f32 Mtx23[2][3];
 typedef f32 (*Mtx3P)[3];
 typedef f32 (*MtxP)[4];
+typedef f32 (*MtxPtr)[4];
+typedef f32 (*Mtx44Ptr)[4];
 typedef const f32 (*CMtxP)[4];
 typedef f32 QuaternionP[4];
+
+#define MTXDegToRad(deg) ((deg) * 0.017453292f)
 
 typedef struct Vec {
     f32 x, y, z;
 } Vec;
+
 
 typedef struct Vec2 {
     f32 x, y;
@@ -46,21 +51,38 @@ typedef struct Quaternion {
 #define MTXQuat PSMTXQuat
 #define MTXReflect PSMTXReflect
 
+void C_MTXIdentity(Mtx);
 void PSMTXIdentity(Mtx);
+void C_MTXCopy(const Mtx, Mtx);
 void PSMTXCopy(const Mtx, Mtx);
+void C_MTXConcat(const Mtx, const Mtx, Mtx);
 void PSMTXConcat(const Mtx, const Mtx, Mtx);
-void PSMTXConcatArray(const Mtx, const Mtx, Mtx, u32);
+void C_MTXConcatArray(const Mtx, const Mtx *, Mtx *, u32);
+void PSMTXConcatArray(const Mtx, const Mtx *, Mtx *, u32);
+void C_MTXTranspose(const Mtx, Mtx);
 void PSMTXTranspose(const Mtx, Mtx);
+u32 C_MTXInverse(const Mtx, Mtx);
 u32 PSMTXInverse(const Mtx, Mtx);
+u32 C_MTXInvXpose(const Mtx, Mtx);
 u32 PSMTXInvXpose(const Mtx, Mtx);
-void PSMTXRotRad(Mtx, f32, char);
-void PSMTXRotTrig(Mtx, f32, f32, char);
+void C_MTXRotRad(Mtx, char, f32);
+void PSMTXRotRad(Mtx, char, f32);
+void C_MTXRotTrig(Mtx, char, f32, f32);
+void PSMTXRotTrig(Mtx, char, f32, f32);
+void C_MTXRotAxisRad(Mtx, const Vec *, f32);
 void PSMTXRotAxisRad(Mtx, const Vec *, f32);
+void C_MTXTrans(Mtx, f32, f32, f32);
 void PSMTXTrans(Mtx, f32, f32, f32);
+void C_MTXTransApply(const Mtx, Mtx, f32, f32, f32);
 void PSMTXTransApply(const Mtx, Mtx, f32, f32, f32);
+void C_MTXScale(Mtx, f32, f32, f32);
 void PSMTXScale(Mtx, f32, f32, f32);
+void C_MTXScaleApply(const Mtx, Mtx, f32, f32, f32);
 void PSMTXScaleApply(const Mtx, Mtx, f32, f32, f32);
+void C_MTXQuat(Mtx, const Quaternion *);
 void PSMTXQuat(Mtx, const Quaternion *);
+void C_MTXReflect(Mtx, const Vec *, const Vec *);
+void PSMTXReflect(Mtx, const Vec *, const Vec *);
 
 void C_MTXLookAt(Mtx, const Vec *, const Vec *, const Vec *);
 void C_MTXLightFrustum(Mtx, f32, f32, f32, f32, f32, f32, f32, f32, f32);

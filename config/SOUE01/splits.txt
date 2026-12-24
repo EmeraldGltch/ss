@@ -3149,8 +3149,8 @@ revolution/ai/ai.c:
 
 revolution/arc/arc.c:
 	.text       start:0x8039B570 end:0x8039BF58 align:16
-	.data       start:0x8054D8C8 end:0x8054D938
-	.sdata      start:0x80574900 end:0x80574908
+	.data       start:0x8054D8C8 end:0x8054D932
+	.sdata      start:0x80574900 end:0x80574906
 
 revolution/ax/AX.c:
 	.text       start:0x8039BF60 end:0x8039BFC8 align:16
@@ -3226,11 +3226,11 @@ revolution/axfx/AXFXHooks.c:
 
 revolution/base/PPCArch.c:
 	.text       start:0x803A1CA0 end:0x803A1EC0 align:16
-	.data       start:0x80550CA0 end:0x80550CD8
+	.data       start:0x80550CA0 end:0x80550CD7
 
 revolution/os/OS.c:
 	.text       start:0x803A1EC0 end:0x803A33A0 align:16
-	.data       start:0x80550CD8 end:0x805510E8
+	.data       start:0x80550CD8 end:0x805510E4
 	.sdata      start:0x80574920 end:0x80574950
 	.sbss       start:0x80575F80 end:0x80575FC8
 	.sdata2     start:0x8057E6D0 end:0x8057E6D8
@@ -3341,7 +3341,7 @@ revolution/os/OSUtf.c:
 
 revolution/os/OSIpc.c:
 	.text       start:0x803AE170 end:0x803AE1A8 align:16
-	.sdata      start:0x80574990 end:0x80574998
+	.sdata      start:0x80574990 end:0x80574994
 	.sbss       start:0x80576058 end:0x80576060
 
 revolution/os/OSStateTM.c:
@@ -3357,7 +3357,7 @@ revolution/os/__start.c:
 revolution/os/OSPlayRecord.c:
 	.text       start:0x803AE8C0 end:0x803AEFDC align:16
 	.data       start:0x8055E858 end:0x8055E8A0
-	.sdata      start:0x80574998 end:0x805749A0
+	.sdata      start:0x80574998 end:0x8057499C
 	.sbss       start:0x80576088 end:0x805760A8
 	.bss        start:0x805E7840 end:0x805E7A40
 
@@ -3375,11 +3375,11 @@ revolution/os/OSNet.c:
 
 revolution/os/OSNandbootInfo.c:
 	.text       start:0x803AF7A0 end:0x803AF9A8 align:16
-	.data       start:0x8055EA30 end:0x8055EA50
+	.data       start:0x8055EA30 end:0x8055EA4A
 
 revolution/os/OSPlayTime.c:
 	.text       start:0x803AF9B0 end:0x803B0188 align:16
-	.data       start:0x8055EA50 end:0x8055EA90
+	.data       start:0x8055EA50 end:0x8055EA8F
 	.sdata      start:0x805749A8 end:0x805749B0
 	.sbss       start:0x805760B8 end:0x805760D0
 	.sdata2     start:0x8057E720 end:0x8057E730
@@ -3409,7 +3409,7 @@ revolution/exi/EXIUart.c:
 
 revolution/exi/EXICommon.c:
 	.text       start:0x803B21E0 end:0x803B2368 align:16
-	.sdata2     start:0x8057E730 end:0x8057E738
+	.sdata2     start:0x8057E730 end:0x8057E734
 
 revolution/si/SIBios.c:
 	.text       start:0x803B2370 end:0x803B33A4 align:16
@@ -3420,7 +3420,7 @@ revolution/si/SIBios.c:
 
 revolution/si/SISamplingRate.c:
 	.text       start:0x803B33B0 end:0x803B3498 align:16
-	.data       start:0x8055EB48 end:0x8055EBE0
+	.data       start:0x8055EB48 end:0x8055EBDB
 	.sbss       start:0x805760F8 end:0x80576100
 
 revolution/vi/vi.c:
@@ -3432,7 +3432,7 @@ revolution/vi/vi.c:
 
 revolution/vi/i2c.c:
 	.text       start:0x803B5EF0 end:0x803B6804 align:16
-	.sdata      start:0x805749E0 end:0x805749E8
+	.sdata      start:0x805749E0 end:0x805749E4
 	.sbss       start:0x805761B0 end:0x805761B8
 
 revolution/vi/vi3in1.c:
@@ -3466,21 +3466,21 @@ revolution/mtx/quat.c:
 revolution/gx/GXInit.c:
 	.text       start:0x803B9900 end:0x803BAA90 align:16
 	.data       start:0x8055F760 end:0x8055F9A0
-	.sdata      start:0x80574A00 end:0x80574A08
+	.sdata      start:0x80574A00 end:0x80574A04
 	.sbss       start:0x805761D0 end:0x805761F8
 	.sdata2     start:0x8057E798 end:0x8057E7C0
 	.bss        start:0x805E7FC0 end:0x805E8640
 
 revolution/gx/GXFifo.c:
 	.text       start:0x803BAA90 end:0x803BB6C8 align:16
-	.data       start:0x8055F9A0 end:0x8055F9D0
+	.data       start:0x8055F9A0 end:0x8055F9CE
 	.sbss       start:0x805761F8 end:0x80576218
 	.bss        start:0x805E8640 end:0x805E8688
 
 revolution/gx/GXAttr.c:
 	.text       start:0x803BB6D0 end:0x803BC954 align:16
 	.data       start:0x8055F9D0 end:0x8055FC28
-	.sdata      start:0x80574A08 end:0x80574A18
+	.sdata      start:0x80574A08 end:0x80574A14
 
 revolution/gx/GXMisc.c:
 	.text       start:0x803BC960 end:0x803BD214 align:16
@@ -3496,7 +3496,7 @@ revolution/gx/GXFrameBuf.c:
 
 revolution/gx/GXLight.c:
 	.text       start:0x803BE340 end:0x803BEAA4 align:16
-	.sdata2     start:0x8057E7D0 end:0x8057E808
+	.sdata2     start:0x8057E7D0 end:0x8057E804
 
 revolution/gx/GXTexture.c:
 	.text       start:0x803BEAB0 end:0x803BFD50 align:16
@@ -3510,7 +3510,7 @@ revolution/gx/GXBump.c:
 
 revolution/gx/GXTev.c:
 	.text       start:0x803C03A0 end:0x803C0A64 align:16
-	.data       start:0x8055FF80 end:0x8055FFF8
+	.data       start:0x8055FF80 end:0x8055FFF4
 
 revolution/gx/GXPixel.c:
 	.text       start:0x803C0A70 end:0x803C1270 align:16
@@ -3553,7 +3553,7 @@ revolution/dvd/dvdqueue.c:
 
 revolution/dvd/dvderror.c:
 	.text       start:0x803C8AF0 end:0x803C9508 align:16
-	.data       start:0x805606E8 end:0x80560718
+	.data       start:0x805606E8 end:0x80560713
 	.sbss       start:0x805762F8 end:0x80576308
 	.bss        start:0x805EDD20 end:0x805EDF80
 
@@ -3563,18 +3563,18 @@ revolution/dvd/dvdidutils.c:
 revolution/dvd/dvdFatal.c:
 	.text       start:0x803C9600 end:0x803C9768 align:16
 	.rodata     start:0x804F5318 end:0x804F5350
-	.data       start:0x80560718 end:0x80560EE0
+	.data       start:0x80560718 end:0x80560EDF
 	.sdata      start:0x80574A88 end:0x80574A90
 	.sbss       start:0x80576308 end:0x80576310
-	.sdata2     start:0x8057E8E8 end:0x8057E8F0
+	.sdata2     start:0x8057E8E8 end:0x8057E8EC
 
 revolution/dvd/dvdDeviceError.c:
 	.text       start:0x803C9770 end:0x803C99FC align:16
-	.rodata     start:0x804F5350 end:0x804F5370
-	.data       start:0x80560EE0 end:0x80561078
-	.sdata      start:0x80574A90 end:0x80574A98
+	.rodata     start:0x804F5350 end:0x804F536C
+	.data       start:0x80560EE0 end:0x80561077
+	.sdata      start:0x80574A90 end:0x80574A94
 	.sbss       start:0x80576310 end:0x80576318
-	.sdata2     start:0x8057E8F0 end:0x8057E8F8
+	.sdata2     start:0x8057E8F0 end:0x8057E8F4
 	.bss        start:0x805EDF80 end:0x805EDFA0
 
 revolution/dvd/dvd_broadway.c:
@@ -3604,9 +3604,9 @@ revolution/mem/mem_list.c:
 
 revolution/dsp/dsp.c:
 	.text       start:0x803CDD20 end:0x803CDF7C align:16
-	.data       start:0x80561F80 end:0x80562000
-	.sdata      start:0x80574AA8 end:0x80574AB0
-	.sbss       start:0x80576348 end:0x80576350
+	.data       start:0x80561F80 end:0x80561FFD
+	.sdata      start:0x80574AA8 end:0x80574AAC
+	.sbss       start:0x80576348 end:0x8057634C
 
 revolution/dsp/dsp_debug.c:
 	.text       start:0x803CDF80 end:0x803CDFD0 align:16
@@ -3631,14 +3631,14 @@ revolution/cx/CXSecureUncompression.c:
 
 revolution/nand/nand.c:
 	.text       start:0x803D0B20 end:0x803D1F44 align:16
-	.rodata     start:0x804F5370 end:0x804F53B8
+	.rodata     start:0x804F5370 end:0x804F53B2
 	.sdata      start:0x80574AC0 end:0x80574AC8
 
 revolution/nand/NANDOpenClose.c:
 	.text       start:0x803D1F50 end:0x803D2BBC align:16
 	.data       start:0x80562140 end:0x80562180
-	.sdata      start:0x80574AC8 end:0x80574AD8
-	.sbss       start:0x80576368 end:0x80576370
+	.sdata      start:0x80574AC8 end:0x80574AD6
+	.sbss       start:0x80576368 end:0x8057636C
 
 revolution/nand/NANDCore.c:
 	.text       start:0x803D2BC0 end:0x803D3F2C align:16
@@ -3650,7 +3650,7 @@ revolution/nand/NANDCore.c:
 
 revolution/nand/NANDCheck.c:
 	.text       start:0x803D3F30 end:0x803D40F8 align:16
-	.data       start:0x805622D0 end:0x80562380
+	.data       start:0x805622D0 end:0x8056237C
 	.sdata      start:0x80574B00 end:0x80574B10
 
 revolution/nand/NANDLogging.c:
@@ -3662,14 +3662,14 @@ revolution/nand/NANDLogging.c:
 
 revolution/nand/NANDErrorMessage.c:
 	.text       start:0x803D4750 end:0x803D4A48 align:16
-	.rodata     start:0x804F5500 end:0x804F5718
+	.rodata     start:0x804F5500 end:0x804F5714
 	.data       start:0x805623C8 end:0x80563FF8
 	.sbss       start:0x80576380 end:0x80576388
-	.sdata2     start:0x8057E900 end:0x8057E930
+	.sdata2     start:0x8057E900 end:0x8057E92C
 
 revolution/sc/scsystem.c:
 	.text       start:0x803D4A50 end:0x803D64D8 align:16
-	.rodata     start:0x804F5718 end:0x804F5770
+	.rodata     start:0x804F5718 end:0x804F576A
 	.data       start:0x80563FF8 end:0x805641F0
 	.sdata      start:0x80574B18 end:0x80574C28
 	.sbss       start:0x80576388 end:0x805763A0
@@ -3681,7 +3681,7 @@ revolution/sc/scapi.c:
 revolution/sc/scapi_prdinfo.c:
 	.text       start:0x803D6A30 end:0x803D6CB4 align:16
 	.data       start:0x805641F0 end:0x80564250
-	.sdata      start:0x80574C28 end:0x80574C38
+	.sdata      start:0x80574C28 end:0x80574C35
 
 revolution/pad/Pad.c:
 	.text       start:0x803D6CC0 end:0x803D6D1C align:16
@@ -3714,7 +3714,7 @@ revolution/wpad/WPADMem.c:
 revolution/wpad/lint.c:
 	.text       start:0x803E7F60 end:0x803E87CC align:16
 
-revolution/wpad/WUD.c:
+revolution/wud/WUD.c:
 	.text       start:0x803E87D0 end:0x803EDEB4 align:16
 	.data       start:0x80565840 end:0x80565B88
 	.sdata      start:0x80574C50 end:0x80574C60
@@ -3722,7 +3722,7 @@ revolution/wpad/WUD.c:
 	.sdata2     start:0x8057E9B0 end:0x8057E9B8
 	.bss        start:0x805FA6E0 end:0x805FC888
 
-revolution/wpad/WUDHIDHost.c:
+revolution/wud/WUDHIDHost.c:
 	.text       start:0x803EDEC0 end:0x803EE328 align:16
 	.data       start:0x80565B88 end:0x80565BC8
 
@@ -4053,7 +4053,7 @@ revolution/bte/sdp_utils.c:
 
 revolution/ipc/ipcMain.c:
 	.text       start:0x80425760 end:0x80425848 align:16
-	.sbss       start:0x80576520 end:0x80576538
+	.sbss       start:0x80576520 end:0x80576534
 
 revolution/ipc/ipcclt.c:
 	.text       start:0x80425850 end:0x804272A4 align:16
@@ -4072,7 +4072,7 @@ revolution/ipc/ipcProfile.c:
 
 revolution/fs/fs.c:
 	.text       start:0x80427BF0 end:0x804292D0 align:16
-	.data       start:0x8056BCF8 end:0x8056BD20
+	.data       start:0x8056BCF8 end:0x8056BD19
 	.sdata      start:0x80574DA0 end:0x80574DB0
 	.sbss       start:0x80576550 end:0x80576568
 
@@ -4087,8 +4087,8 @@ revolution/wenc/wenc.c:
 
 revolution/tpl/TPL.c:
 	.text       start:0x80429930 end:0x80429A70 align:16
-	.data       start:0x8056BD20 end:0x8056BD50
-	.sdata      start:0x80574DB0 end:0x80574DB8
+	.data       start:0x8056BD20 end:0x8056BD4B
+	.sdata      start:0x80574DB0 end:0x80574DB6
 
 NdevExi2A/DebuggerDriver.c:
 	.text       start:0x80429A70 end:0x80429DA4

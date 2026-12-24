@@ -11,6 +11,7 @@ extern "C" {
 #define OS_PRIORITY_MAX 31
 
 #define OS_THREAD_STACK_MAGIC 0xDEADBABE
+#define OS_THREAD_SPECIFIC_MAX 2
 
 typedef s32 OSPriority;
 
@@ -19,6 +20,7 @@ typedef enum {
     OS_THREAD_STATE_READY = 1,
     OS_THREAD_STATE_RUNNING = 2,
     OS_THREAD_STATE_SLEEPING = 4,
+    OS_THREAD_STATE_WAITING = 4,
     OS_THREAD_STATE_MORIBUND = 8
 } OSThreadState;
 
@@ -43,27 +45,60 @@ typedef struct OSMutexQueue {
 typedef struct OSThread {
     OSContext context;
     u16 state;                   // at 0x2C8
-    u16 flags;                   // at 0x2CA
+    union {
+        u16 flags;               // at 0x2CA
+        u16 attr;
+    };
     s32 suspend;                 // at 0x2CC
     s32 priority;                // at 0x2D0
     s32 base;                    // at 0x2D4
-    u32 val;                     // at 0x2D8
+    void *val;                   // at 0x2D8
     OSThreadQueue *queue;        // at 0x2DC
-    struct OSThread *next;       // at 0x2E0
-    struct OSThread *prev;       // at 0x2E4
-    OSThreadQueue joinQueue;     // at 0x2E8
+    union {
+        struct {
+            struct OSThread *next;       // at 0x2E0
+            struct OSThread *prev;       // at 0x2E4
+        };
+        struct {
+            struct OSThread *next;
+            struct OSThread *prev;
+        } link;
+    };
+    union {
+        OSThreadQueue joinQueue;     // at 0x2E8
+        OSThreadQueue queueJoin;
+    };
     struct OSMutex *mutex;       // at 0x2F0
-    OSMutexQueue mutexQueue;     // at 0x2F4
-    struct OSThread *nextActive; // at 0x2FC
-    struct OSThread *prevActive; // at 0x300
-    void *stackBegin;            // at 0x304
-    void *stackEnd;              // at 0x308
+    union {
+        OSMutexQueue mutexQueue;     // at 0x2F4
+        OSMutexQueue queueMutex;
+    };
+    union {
+        struct {
+            struct OSThread *nextActive; // at 0x2FC
+            struct OSThread *prevActive; // at 0x300
+        };
+        struct {
+            struct OSThread *next;
+            struct OSThread *prev;
+        } linkActive;
+    };
+    union {
+        void *stackBegin;            // at 0x304
+        u8 *stackBase;
+    };
+    u32 *stackEnd;               // at 0x308
     s32 error;                   // at 0x30C
     void *specific[2];           // at 0x310
 } OSThread;
 
+extern OSThreadQueue __OSActiveThreadQueue;
+extern OSThread *__OSCurrentThread AT_ADDRESS(0x800000E4);
+extern OSThread *__gUnkThread1 AT_ADDRESS(0x800000D8);
+
 typedef void (*OSSwitchThreadCallback)(OSThread *currThread, OSThread *newThread);
 typedef void *(*OSThreadFunc)(void *arg);
+typedef void (*OSIdleFunction)(void *arg);
 
 #define OSSendMessageAny(msgQueue_, msg_, flags_)	\
 	OSSendMessage(msgQueue_, (OSMessage)(msg_), flags_)
@@ -90,7 +125,7 @@ void OSYieldThread(void);
 BOOL OSCreateThread(
     OSThread *thread, OSThreadFunc func, void *funcArg, void *stackBegin, u32 stackSize, s32 prio, u16 flags
 );
-void OSExitThread(OSThread *thread);
+void OSExitThread(void *val);
 void OSCancelThread(OSThread *thread);
 BOOL OSJoinThread(OSThread *thread, void *val);
 void OSDetachThread(OSThread *thread);

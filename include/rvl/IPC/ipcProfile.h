@@ -8,9 +8,9 @@ extern "C" {
 #endif
 
 void IPCiProfInit(void);
-void IPCiProfQueueReq(IPCRequestEx *req, s32 fd);
+void IPCiProfQueueReq(IPCRequest *req, s32 handle);
 void IPCiProfAck(void);
-void IPCiProfReply(IPCRequestEx *req, s32 fd);
+void IPCiProfReply(IPCRequest *req, s32 handle);
 
 #ifdef __cplusplus
 }

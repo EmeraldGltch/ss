@@ -39,6 +39,23 @@ typedef struct _GXFifoObjImpl {
     u8 wrap;           // at 0x20
 } GXFifoObjImpl;
 
+typedef struct __GXFifoObj {
+    void *base;      // at 0x0
+    void *top;       // at 0x4
+    u32 size;        // at 0x8
+    u32 hiWatermark; // at 0xC
+    u32 loWatermark; // at 0x10
+    void *rdPtr;     // at 0x14
+    void *wrPtr;     // at 0x18
+    u32 count;       // at 0x1C
+    u8 wrap;         // at 0x20
+    u8 bind_cpu;     // at 0x21
+    u8 bind_gp;      // at 0x22
+    u8 pad;          // at 0x23
+} __GXFifoObj;
+
+#define CHECK_GXBEGIN(line, func)
+
 typedef struct _GXLightObjImpl {
     char UNK_0x0[0xC];
     GXColor color; // at 0xC

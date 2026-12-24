@@ -52,6 +52,7 @@ void PPCMthid4(u32 val);
  */
 // Power management enable
 #define MSR_POW (1 << (31 - 13))
+#define MSR_RI_BIT 30
 // Exception little-endian mode
 #define MSR_ILE (1 << (31 - 15))
 // External interrupt enable
@@ -82,6 +83,7 @@ void PPCMthid4(u32 val);
 #define MSR_RI (1 << (31 - 30))
 // Little-endian mode enable
 #define MSR_LE (1 << (31 - 31))
+#define SRR1_DMA_BIT (1 << (31 - 10))
 
 /**
  * HID0

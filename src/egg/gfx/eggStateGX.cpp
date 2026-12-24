@@ -94,7 +94,7 @@ void StateGX::setTMemLayout(int layout) {
 
         u32 addr = 0;
         for (u32 i = 0; i < numbers[index]; i++) {
-            int u1 = layout == 7 ? (0 <= i && i < 3 ? 1 : 0) : index;
+            GXTexCacheSize u1 = (GXTexCacheSize)(layout == 7 ? (0 <= i && i < 3 ? 1 : 0) : index);
             if ((i & 1) != 0) {
                 GXInitTexCacheRegion(&s_tmem_layout.mRegions[i], false, addr + 0x80000, u1, addr, u1);
             } else {
@@ -214,7 +214,7 @@ void StateGX::resetTev() {
 void StateGX::resetPE() {
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_NOOP);
     GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_AND, GX_ALWAYS, 0);
-    GXSetZTexture(0, GX_TF_Z24X8, 0);
+    GXSetZTexture(GX_ZT_DISABLE, GX_TF_Z24X8, 0);
     GXSetZMode(true, GX_LEQUAL, true);
     GXSetFog(GX_FOG_NONE, WHITE, 0.0f, 1.0f, 0.1f, 1.0f);
     GXSetFogRangeAdj(false, 0, nullptr);

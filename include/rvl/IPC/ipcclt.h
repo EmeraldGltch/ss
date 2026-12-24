@@ -42,6 +42,37 @@ typedef enum {
     IPC_RESULT_OK = 0
 } IPCResult;
 
+typedef s32 IOSFd;
+typedef s32 IOSError;
+typedef u32 IOSUid;
+typedef u16 IOSGid;
+typedef s32 IOSHeapId;
+
+#define IOS_ERROR_OK 0
+#define IOS_ERROR_ACCESS (-1)
+#define IOS_ERROR_EXISTS (-2)
+#define IOS_ERROR_INTR (-3)
+#define IOS_ERROR_INVALID (-4)
+#define IOS_ERROR_MAX (-5)
+#define IOS_ERROR_NOEXISTS (-6)
+#define IOS_ERROR_QEMPTY (-7)
+#define IOS_ERROR_QFULL (-8)
+#define IOS_ERROR_UNKNOWN (-9)
+#define IOS_ERROR_NOTREADY (-10)
+#define IOS_ERROR_ECC (-11)
+#define IOS_ERROR_ECC_CRIT (-12)
+#define IOS_ERROR_BADBLOCK (-13)
+#define IOS_ERROR_INVALID_OBJTYPE (-14)
+#define IOS_ERROR_INVALID_RNG (-15)
+#define IOS_ERROR_INVALID_FLAG (-16)
+#define IOS_ERROR_INVALID_FORMAT (-17)
+#define IOS_ERROR_INVALID_VERSION (-18)
+#define IOS_ERROR_INVALID_SIGNER (-19)
+#define IOS_ERROR_FAIL_CHECKVALUE (-20)
+#define IOS_ERROR_FAIL_INTERNAL (-21)
+#define IOS_ERROR_FAIL_ALLOC (-22)
+#define IOS_ERROR_INVALID_SIZE (-23)
+
 typedef enum {
     IPC_REQ_NONE,
     IPC_REQ_OPEN,
@@ -72,6 +103,7 @@ typedef struct IPCIOVector {
     void *base; // at 0x0
     u32 length; // at 0x4
 } IPCIOVector;
+
 
 typedef struct IPCOpenArgs {
     const char *path; // at 0x0
@@ -125,26 +157,28 @@ typedef struct IPCRequestEx {
     char padding[64 - 0x34];
 } IPCRequestEx;
 
-s32 IPCCltInit(void);
-s32 IOS_OpenAsync(const char *path, IPCOpenMode mode, IPCAsyncCallback callback, void *callbackArg);
-s32 IOS_Open(const char *path, IPCOpenMode mode);
-s32 IOS_CloseAsync(s32 fd, IPCAsyncCallback callback, void *callbackArg);
-s32 IOS_Close(s32 fd);
-s32 IOS_ReadAsync(s32 fd, void *buf, s32 len, IPCAsyncCallback callback, void *callbackArg);
-s32 IOS_Read(s32 fd, void *buf, s32 len);
-s32 IOS_WriteAsync(s32 fd, const void *buf, s32 len, IPCAsyncCallback callback, void *callbackArg);
-s32 IOS_Write(s32 fd, const void *buf, s32 len);
-s32 IOS_SeekAsync(s32 fd, s32 offset, IPCSeekMode mode, IPCAsyncCallback callback, void *callbackArg);
-s32 IOS_Seek(s32 fd, s32 offset, IPCSeekMode mode);
-s32 IOS_IoctlAsync(
-    s32 fd, s32 type, void *in, s32 inSize, void *out, s32 outSize, IPCAsyncCallback callback, void *callbackArg
+IOSError IPCCltInit(void);
+IOSError IPCCltReInit(void);
+IOSError IOS_OpenAsync(const char *path, u32 flags, IPCAsyncCallback callback, void *callbackArg);
+IOSError IOS_Open(const char *path, u32 flags);
+IOSError IOS_CloseAsync(IOSFd fd, IPCAsyncCallback callback, void *callbackArg);
+IOSError IOS_Close(IOSFd fd);
+IOSError IOS_ReadAsync(IOSFd fd, void *buf, u32 len, IPCAsyncCallback callback, void *callbackArg);
+IOSError IOS_Read(IOSFd fd, void *buf, u32 len);
+IOSError IOS_WriteAsync(IOSFd fd, void *buf, u32 len, IPCAsyncCallback callback, void *callbackArg);
+IOSError IOS_Write(IOSFd fd, void *buf, u32 len);
+IOSError IOS_SeekAsync(IOSFd fd, s32 offset, u32 whence, IPCAsyncCallback callback, void *callbackArg);
+IOSError IOS_Seek(IOSFd fd, s32 offset, u32 whence);
+IOSError IOS_IoctlAsync(
+    IOSFd fd, s32 cmd, void *input, u32 inputLen, void *output, u32 outputLen, IPCAsyncCallback callback,
+    void *callbackArg
 );
-s32 IOS_Ioctl(s32 fd, s32 type, void *in, s32 inSize, void *out, s32 outSize);
-s32 IOS_IoctlvAsync(
-    s32 fd, s32 type, s32 inCount, s32 outCount, IPCIOVector *vectors, IPCAsyncCallback callback, void *callbackArg
+IOSError IOS_Ioctl(IOSFd fd, s32 cmd, void *input, u32 inputLen, void *output, u32 outputLen);
+IOSError IOS_IoctlvAsync(
+    IOSFd fd, s32 cmd, u32 readCount, u32 writeCount, IPCIOVector *vectors, IPCAsyncCallback callback, void *callbackArg
 );
-s32 IOS_Ioctlv(s32 fd, s32 type, s32 inCount, s32 outCount, IPCIOVector *vectors);
-s32 IOS_IoctlvReboot(s32 fd, s32 type, s32 inCount, s32 outCount, IPCIOVector *vectors);
+IOSError IOS_Ioctlv(IOSFd fd, s32 cmd, u32 readCount, u32 writeCount, IPCIOVector *vectors);
+IOSError IOS_IoctlvReboot(IOSFd fd, s32 cmd, u32 readCount, u32 writeCount, IPCIOVector *vectors);
 
 #ifdef __cplusplus
 }

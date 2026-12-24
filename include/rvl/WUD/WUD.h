@@ -1,5 +1,5 @@
-#ifndef RVL_SDK_WPAD_WUD_H
-#define RVL_SDK_WPAD_WUD_H
+#ifndef RVL_SDK_WUD_WUD_H
+#define RVL_SDK_WUD_WUD_H
 
 #include "common.h"
 

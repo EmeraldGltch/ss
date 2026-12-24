@@ -60,14 +60,18 @@ typedef enum {
     SC_ITEM_DEV_CTC,
     SC_ITEM_DEV_DSM,
     SC_ITEM_BT_DINF,
+    SC_ITEM_ID_BT_CMPDEV_INFO,
     SC_ITEM_BT_SENS,
     SC_ITEM_BT_SPKV,
     SC_ITEM_BT_MOT,
     SC_ITEM_BT_BAR,
     SC_ITEM_DVD_CNF,
     SC_ITEM_WWW_RST,
+    SC_ITEM_ID_MOTION_PLUS_MOVIE,
+    SC_ITEM_ID_TEMPORARY_TITLE_ID,
     SC_ITEM_MAX
 } SCItemID;
+
 
 typedef enum {
     SC_ITEM_BIGARRAY = (1 << 5),
@@ -79,42 +83,71 @@ typedef enum {
     SC_ITEM_BOOL = (7 << 5)
 } SCItemType;
 
+typedef u8 SCType;
+
 typedef void (*SCAsyncCallback)(NANDResult result);
 typedef void (*SCFlushCallback)(SCStatus status);
+typedef void (*SCReloadConfFileCallback)(s32 result);
 
 typedef struct SCItem {
-    char UNK_0x0[0x8];
-    u8 primType;      // at 0x8
-    u8 arrayType;     // at 0x9
-    u32 nameLen;      // at 0xC
-    u32 dataLen;      // at 0x10
+    union {
+        u64 integer;
+        char UNK_0x0[0x8];
+    };
+    union {
+        u8 primType;
+        u8 typeInteger;
+    };
+    union {
+        u8 arrayType;
+        u8 typeByteArray;
+    };
+    u8 pad_0xA[2];
+    u32 nameLen; // at 0xC
+    union {
+        u32 dataLen;
+        u32 dataSize;
+    };
     const char *name; // at 0x14
     u8 *data;         // at 0x18
-    u32 itemLen;      // at 0x1C
+    union {
+        u32 itemLen;
+        u32 packedSize;
+    };
 } SCItem;
 
 typedef struct SCControl {
-    OSThreadQueue threadQueue;     // at 0x0
-    NANDFileInfo fileInfo;         // at 0x8
-    NANDCommandBlock commandBlock; // at 0x94
-    NANDStatus fileAttr;           // at 0x14C
-    u8 nandCbState;                // at 0x154
-    u8 BYTE_0x155;
-    u8 openFile; // at 0x156
-    u8 BYTE_0x157;
-    SCAsyncCallback asyncCallback;           // at 0x158
-    NANDResult asyncResult;                  // at 0x15C
-    const char *filePaths[SC_CONF_FILE_MAX]; // at 0x160
-    u8 *fileBuffers[SC_CONF_FILE_MAX];       // at 0x168
-    u32 bufferSizes[SC_CONF_FILE_MAX];       // at 0x170
-    u32 fileSizes[SC_CONF_FILE_MAX];         // at 0x178
-    SCFlushCallback flushCallback;           // at 0x180
-    SCStatus flushStatus;                    // at 0x184
-    u32 flushSize;                           // at 0x188
+    OSThreadQueue threadQueue; // at 0x0
+    union {
+        NANDFileInfo fileInfo; // at 0x8
+        NANDFileInfo nandFileInfo;
+    };
+    union {
+        NANDCommandBlock commandBlock; // at 0x94
+        NANDCommandBlock nandCommandBlock;
+    };
+    union {
+        u8 nandType;        // at 0x150
+        NANDStatus nandStatus;
+    } u;
+    u8 nandStep;      // at 0x158
+    u8 nandNeedClose; // at 0x159
+    u8 reloadFileCount; // at 0x15A
+    u8 pad_0x15B;
+    SCReloadConfFileCallback reloadCallback; // at 0x15C
+    s32 reloadResult;                        // at 0x160
+    const char *reloadFileName[2];           // at 0x164
+    u8 *reloadBufp[2];                       // at 0x16C
+    u32 reloadSizeExpected[2];               // at 0x174
+    u32 reloadedSize[2];                     // at 0x17C
+    SCFlushCallback flushCallback;           // at 0x184
+    s32 flushResult;                         // at 0x188
+    u32 flushSize;                           // at 0x18C
 } SCControl;
 
 void SCInit(void);
 SCStatus SCCheckStatus(void);
+s32 SCReloadConfFileAsync(u8 *bufp, u32 bufSize, SCReloadConfFileCallback callback);
 
 BOOL SCFindByteArrayItem(void *dst, u32 len, SCItemID id);
 BOOL SCReplaceByteArrayItem(const void *src, u32 len, SCItemID id);

@@ -21,6 +21,19 @@
     (((u32)ptr[offset] << 24) | ((u32)ptr[offset + 1] << 16) | ((u32)ptr[offset + 2] << 8) | (u32)ptr[offset + 3]);
 
 #define ALIGN_DECL(ALIGNMENT) __attribute__((aligned(ALIGNMENT)))
+#define DOLPHIN_ALIGNMENT 32
+#define __REGISTER register
+
+#define GET_REG_FIELD(reg, size, shift) \
+    (((u32)(reg) >> (shift)) & (((u32)1 << (size)) - 1))
+#define OLD_SET_REG_FIELD(line, reg, size, shift, val)                                                      \
+    ((reg) = (u32)(((u32)(reg) & ~((((u32)1 << (size)) - 1) << (shift))) |                                \
+                   ((((u32)(val) & (((u32)1 << (size)) - 1)) << (shift)))))
+#define SET_REG_FIELD(line, reg, size, shift, val) OLD_SET_REG_FIELD(line, reg, size, shift, val)
+
+#ifndef __GEKKO__
+#define __GEKKO__
+#endif
 
 // static_assert from TP
 #ifdef __MWERKS__
@@ -106,6 +119,9 @@
     }
 #define DECOMP_INLINE inline
 #define DECOMP_DONT_INLINE __attribute__((never_inline))
+#ifndef FORCE_DONT_INLINE
+#define FORCE_DONT_INLINE
+#endif
 #endif
 
 typedef signed char s8;

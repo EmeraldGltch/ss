@@ -16,13 +16,18 @@ typedef enum {
 } AIDSPSampleRate;
 
 AIDMACallback AIRegisterDMACallback(AIDMACallback callback);
-void AIInitDMA(void *buffer, u32 length);
+void AIInitDMA(u32 buffer, u32 length);
 void AIStartDMA(void);
 void AIStopDMA(void);
 u32 AIGetDMABytesLeft(void);
+u32 AIGetDMAStartAddr(void);
+u32 AIGetDMALength(void);
+BOOL AIGetDMAEnableFlag(void);
+BOOL AICheckInit(void);
 void AISetDSPSampleRate(u32 rate);
 u32 AIGetDSPSampleRate(void);
-void AIInit(void *stack);
+void AIInit(u8 *stack);
+void AIReset(void);
 void __AIDHandler(s16 intr, struct OSContext *ctx);
 
 #ifdef __cplusplus

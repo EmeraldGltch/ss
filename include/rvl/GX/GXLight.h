@@ -20,14 +20,18 @@ void GXGetLightPos(const GXLightObj *light, f32 *x, f32 *y, f32 *z);
 void GXInitLightDir(GXLightObj *light, f32 x, f32 y, f32 z);
 void GXGetLightDir(const GXLightObj *light, f32 *x, f32 *y, f32 *z);
 void GXInitSpecularDir(GXLightObj *light, f32 x, f32 y, f32 z);
+void GXInitSpecularDirHA(GXLightObj *light, f32 nx, f32 ny, f32 nz, f32 hx, f32 hy, f32 hz);
 void GXInitLightColor(GXLightObj *light, GXColor color);
+void GXGetLightColor(const GXLightObj *light, GXColor *color);
+void GXGetLightAttnA(const GXLightObj *light, f32 *a, f32 *b, f32 *c);
+void GXGetLightAttnK(const GXLightObj *light, f32 *a, f32 *b, f32 *c);
 void GXLoadLightObjImm(const GXLightObj *light, GXLightID id);
-void GXLoadLightObjIndx(u16 index, GXLightID id);
+void GXLoadLightObjIndx(u32 index, GXLightID id);
 void GXSetChanAmbColor(GXChannelID chan, GXColor color);
 void GXSetChanMatColor(GXChannelID chan, GXColor color);
 void GXSetNumChans(u8 num);
 void GXSetChanCtrl(
-    GXChannelID chan, GXBool enable, GXColorSrc ambSrc, GXColorSrc matSrc, GXLightID lightMask, GXDiffuseFn diffFn,
+    GXChannelID chan, GXBool enable, GXColorSrc ambSrc, GXColorSrc matSrc, u32 lightMask, GXDiffuseFn diffFn,
     GXAttnFn attnFn
 );
 

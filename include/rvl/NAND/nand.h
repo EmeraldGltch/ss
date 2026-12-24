@@ -76,47 +76,99 @@ typedef enum {
 } NANDPermission;
 
 typedef void (*NANDAsyncCallback)(s32 result, struct NANDCommandBlock *block);
+typedef void (*NANDLoggingCallback)(BOOL result, IOSError error);
 
 typedef struct NANDStatus {
     u32 ownerId; // at 0x0
     u16 groupId; // at 0x4
-    u8 attr;     // at 0x6
-    u8 perm;     // at 0x7
+    union {
+        u8 attr; // at 0x6
+        u8 attribute;
+    };
+    union {
+        u8 perm;       // at 0x7
+        u8 permission;
+    };
 } NANDStatus;
 
 typedef struct NANDFileInfo {
-    s32 fd;                     // at 0x0
-    s32 tempFd;                 // at 0x4
-    char openPath[FS_MAX_PATH]; // at 0x8
-    char tempPath[FS_MAX_PATH]; // at 0x48
-    u8 access;                  // at 0x88
-    u8 stage;                   // at 0x89
-    u8 mark;                    // at 0x8A
+    union {
+        s32 fd; // at 0x0
+        s32 fileDescriptor;
+    };
+    union {
+        s32 tempFd; // at 0x4
+        s32 origFd;
+    };
+    union {
+        char openPath[FS_MAX_PATH]; // at 0x8
+        char origPath[FS_MAX_PATH];
+    };
+    union {
+        char tempPath[FS_MAX_PATH]; // at 0x48
+        char tmpPath[FS_MAX_PATH];
+    };
+    union {
+        u8 access; // at 0x88
+        u8 accType;
+    };
+    u8 stage; // at 0x89
+    u8 mark;  // at 0x8A
 } NANDFileInfo;
 
 typedef struct NANDCommandBlock {
     void *userData;             // at 0x0
     NANDAsyncCallback callback; // at 0x4
-    NANDFileInfo *info;         // at 0x8
-    void *bytes;                // at 0xC
-    void *inodes;               // at 0x10
-    NANDStatus *status;         // at 0x14
-    u32 ownerId;                // at 0x18
-    u16 groupId;                // at 0x1C
-    u8 nextStage;               // at 0x1E
-    u32 attr;                   // at 0x20
-    u32 ownerPerm;              // at 0x24
-    u32 groupPerm;              // at 0x28
-    u32 otherPerm;              // at 0x2C
-    u32 dirFileCount;           // at 0x30
-    char path[FS_MAX_PATH];     // at 0x34
-    u32 *length;                // at 0x74
-    u32 *position;              // at 0x78
-    s32 state;                  // at 0x7C
-    void *buffer;               // at 0x80
-    u32 bufferSize;             // at 0x84
-    u8 *type;                   // at 0x88
-    u32 uniqueNo;               // at 0x8C
+    union {
+        NANDFileInfo *info; // at 0x8
+        NANDFileInfo *fileInfo;
+    };
+    void *bytes;    // at 0xC
+    void *inodes;   // at 0x10
+    NANDStatus *status; // at 0x14
+    u32 ownerId;    // at 0x18
+    u16 groupId;    // at 0x1C
+    u8 nextStage;   // at 0x1E
+    u32 attr;       // at 0x20
+    union {
+        u32 ownerPerm; // at 0x24
+        u32 ownerAcc;
+    };
+    union {
+        u32 groupPerm; // at 0x28
+        u32 groupAcc;
+    };
+    union {
+        u32 otherPerm; // at 0x2C
+        u32 othersAcc;
+    };
+    union {
+        u32 dirFileCount; // at 0x30
+        u32 num;
+    };
+    union {
+        char path[FS_MAX_PATH]; // at 0x34
+        char absPath[FS_MAX_PATH];
+    };
+    u32 *length; // at 0x74
+    union {
+        u32 *position; // at 0x78
+        u32 *pos;
+    };
+    s32 state; // at 0x7C
+    union {
+        void *buffer; // at 0x80
+        void *copyBuf;
+    };
+    union {
+        u32 bufferSize; // at 0x84
+        u32 bufLength;
+    };
+    u8 *type; // at 0x88
+    union {
+        u32 uniqueNo; // at 0x8C
+        u32 uniqNo;
+    };
     u32 reqBlocks;              // at 0x90
     u32 reqInodes;              // at 0x94
     u32 *answer;                // at 0x98
@@ -130,25 +182,48 @@ typedef struct NANDCommandBlock {
     int simpleFlag;             //
 } NANDCommandBlock;
 
+typedef struct OSNandbootInfo {
+    u32 CheckSum;       // at 0x0
+    u32 ArgOffset;      // at 0x4
+    u8 unk_0x8;         // at 0x8
+    u8 unk_0x9;         // at 0x9
+    u8 LastAppType;     // at 0xA
+    u8 ReturnType;      // at 0xB
+    u32 ArgValue;       // at 0xC
+    u8 unk_0x10[8];     // at 0x10
+    u64 LastTitleId;    // at 0x18
+    u8 padding[0x1000]; // at 0x20
+} OSNandbootInfo;
+
 // via spm
 #define NAND_SET_ICON_SPEED(banner, icon, speed)                                                                       \
     (banner)->iconSpeed = (u16)(((banner)->iconSpeed & ~(3 << 2 * (icon))) | ((speed) << 2 * (icon)))
 
 typedef struct NANDBanner {
-    u32 magic;                                                                 // at 0x0
-    u32 flags;                                                                 // at 0x4
-    u16 iconSpeed;                                                             // at 0x8
-    u8 reserved[0x20 - 0xA];                                                   // at 0xA
-    wchar_t title[NAND_BANNER_TITLE_MAX];                                      // at 0x20
-    wchar_t subtitle[NAND_BANNER_TITLE_MAX];                                   // at 0x60
+    union {
+        u32 magic; // at 0x0
+        u32 signature;
+    };
+    union {
+        u32 flags; // at 0x4
+        u32 flag;
+    };
+    u16 iconSpeed;           // at 0x8
+    u8 reserved[0x20 - 0xA]; // at 0xA
+    union {
+        struct {
+            wchar_t title[NAND_BANNER_TITLE_MAX];    // at 0x20
+            wchar_t subtitle[NAND_BANNER_TITLE_MAX]; // at 0x60
+        };
+        wchar_t comment[2][NAND_BANNER_TITLE_MAX];
+    };
     u8 bannerTexture[NAND_BANNER_TEXTURE_SIZE];                                // at 0xA0
     u8 iconTexture[NAND_BANNER_ICON_MAX_FRAME][NAND_BANNER_ICON_TEXTURE_SIZE]; // at 0x60A0
 } NANDBanner;
 
 NANDResult NANDCreate(const char *path, u8 perm, u8 attr);
 NANDResult NANDPrivateCreate(const char *path, u8 perm, u8 attr);
-NANDResult
-NANDPrivateCreateAsync(const char *path, u8 perm, u8 attr, NANDAsyncCallback callback, NANDCommandBlock *block);
+NANDResult NANDPrivateCreateAsync(const char *path, u8 perm, u8 attr, NANDAsyncCallback callback, NANDCommandBlock *block);
 
 NANDResult NANDDelete(const char *path);
 NANDResult NANDPrivateDelete(const char *path);
@@ -158,16 +233,13 @@ NANDResult NANDRead(NANDFileInfo *info, void *buf, u32 len);
 NANDResult NANDReadAsync(NANDFileInfo *info, void *buf, u32 len, NANDAsyncCallback callback, NANDCommandBlock *block);
 
 NANDResult NANDWrite(NANDFileInfo *info, const void *buf, u32 len);
-NANDResult
-NANDWriteAsync(NANDFileInfo *info, const void *buf, u32 len, NANDAsyncCallback callback, NANDCommandBlock *block);
+NANDResult NANDWriteAsync(NANDFileInfo *info, const void *buf, u32 len, NANDAsyncCallback callback, NANDCommandBlock *block);
 
-NANDResult NANDSeek(NANDFileInfo *info, s32 offset, NANDSeekMode whence);
-NANDResult
-NANDSeekAsync(NANDFileInfo *info, s32 offset, NANDSeekMode whence, NANDAsyncCallback callback, NANDCommandBlock *block);
+NANDResult NANDSeek(NANDFileInfo *info, s32 offset, s32 whence);
+NANDResult NANDSeekAsync(NANDFileInfo *info, s32 offset, s32 whence, NANDAsyncCallback callback, NANDCommandBlock *block);
 
 NANDResult NANDPrivateCreateDir(const char *path, u8 perm, u8 attr);
-NANDResult
-NANDPrivateCreateDirAsync(const char *path, u8 perm, u8 attr, NANDAsyncCallback callback, NANDCommandBlock *block);
+NANDResult NANDPrivateCreateDirAsync(const char *path, u8 perm, u8 attr, NANDAsyncCallback callback, NANDCommandBlock *block);
 
 NANDResult NANDMove(const char *from, const char *to);
 
@@ -175,11 +247,20 @@ NANDResult NANDGetLength(NANDFileInfo *info, u32 *length);
 NANDResult NANDGetLengthAsync(NANDFileInfo *info, u32 *lengthOut, NANDAsyncCallback callback, NANDCommandBlock *block);
 
 NANDResult NANDGetStatus(const char *path, NANDStatus *status);
-NANDResult
-NANDPrivateGetStatusAsync(const char *path, NANDStatus *status, NANDAsyncCallback callback, NANDCommandBlock *block);
+NANDResult NANDPrivateGetStatus(const char *path, NANDStatus *status);
+NANDResult NANDPrivateGetStatusAsync(const char *path, NANDStatus *status, NANDAsyncCallback callback, NANDCommandBlock *block);
 
 void NANDSetUserData(NANDCommandBlock *block, void *data);
-void *NANDGetUserData(NANDCommandBlock *block);
+void *NANDGetUserData(const NANDCommandBlock *block);
+
+NANDResult NANDCloseAsync(NANDFileInfo *info, NANDAsyncCallback callback, NANDCommandBlock *block);
+NANDResult NANDPrivateOpenAsync(
+    const char *path, NANDFileInfo *info, u8 access, NANDAsyncCallback callback, NANDCommandBlock *block
+);
+
+BOOL NANDLoggingAddMessageAsync(NANDLoggingCallback callback, s32 errorCode, const char *fmt, ...);
+BOOL NANDSetAutoErrorMessaging(BOOL show);
+void __NANDPrintErrorMessage(s32 errorCode);
 
 #ifdef __cplusplus
 }

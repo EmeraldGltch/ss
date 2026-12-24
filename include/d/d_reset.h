@@ -78,7 +78,7 @@ public:
     void SetResetCallback();
     void SetPowerCallback();
     void SetDiskCheckCallback();
-    static void DiskCheckCallback(s32 b, struct DVDFileInfo *info);
+    static void DiskCheckCallback(s32 b, struct DVDCommandBlock *info);
     static void ResetCallback();
     static void PowerCallback();
     void CleanUpGX();

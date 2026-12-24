@@ -445,6 +445,7 @@ typedef enum _GXPixelFmt {
     GX_MAX_PIXELFMT
 } GXPixelFmt;
 
+
 /**
  * Matrix column index into XF memory.
  * (Multiply by row dimension to get XF mem offset)
@@ -952,6 +953,133 @@ typedef enum _GXTexOffset {
     GX_TO_ONE,
     GX_MAX_TEXOFFSET,
 } GXTexOffset;
+
+
+typedef enum _GXCopyMode {
+    GX_COPY_PROGRESSIVE,
+    GX_COPY_INTLC_EVEN,
+    GX_COPY_INTLC_ODD,
+} GXCopyMode;
+
+typedef enum _GXGamma {
+    GX_GM_1_0,
+    GX_GM_1_7,
+    GX_GM_2_2,
+} GXGamma;
+
+typedef enum _GXAlphaReadMode {
+    GX_READ_00,
+    GX_READ_FF,
+    GX_READ_NONE,
+} GXAlphaReadMode;
+
+typedef enum _GXTexCacheSize {
+    GX_TEXCACHE_32K,
+    GX_TEXCACHE_128K,
+    GX_TEXCACHE_512K,
+    GX_TEXCACHE_NONE,
+} GXTexCacheSize;
+
+typedef enum _GXTlutSize {
+    GX_TLUT_256 = 0x10,
+    GX_TLUT_512 = 0x20,
+    GX_TLUT_1K = 0x40,
+    GX_TLUT_2K = 0x80,
+    GX_TLUT_4K = 0x100,
+} GXTlutSize;
+
+typedef enum _GXPerf0 {
+    GX_PERF0_NONE,
+    GX_PERF0_VERTICES,
+    GX_PERF0_CLIP_VTX,
+    GX_PERF0_CLIP_CLKS,
+    GX_PERF0_XF_WAIT_IN,
+    GX_PERF0_XF_WAIT_OUT,
+    GX_PERF0_XF_XFRM_CLKS,
+    GX_PERF0_XF_LIT_CLKS,
+    GX_PERF0_XF_BOT_CLKS,
+    GX_PERF0_XF_REGLD_CLKS,
+    GX_PERF0_XF_REGRD_CLKS,
+    GX_PERF0_CLIP_RATIO,
+    GX_PERF0_TRIANGLES,
+    GX_PERF0_TRIANGLES_CULLED,
+    GX_PERF0_TRIANGLES_PASSED,
+    GX_PERF0_TRIANGLES_SCISSORED,
+    GX_PERF0_TRIANGLES_0TEX,
+    GX_PERF0_TRIANGLES_1TEX,
+    GX_PERF0_TRIANGLES_2TEX,
+    GX_PERF0_TRIANGLES_3TEX,
+    GX_PERF0_TRIANGLES_4TEX,
+    GX_PERF0_TRIANGLES_5TEX,
+    GX_PERF0_TRIANGLES_6TEX,
+    GX_PERF0_TRIANGLES_7TEX,
+    GX_PERF0_TRIANGLES_8TEX,
+    GX_PERF0_TRIANGLES_0CLR,
+    GX_PERF0_TRIANGLES_1CLR,
+    GX_PERF0_TRIANGLES_2CLR,
+    GX_PERF0_QUAD_0CVG,
+    GX_PERF0_QUAD_NON0CVG,
+    GX_PERF0_QUAD_1CVG,
+    GX_PERF0_QUAD_2CVG,
+    GX_PERF0_QUAD_3CVG,
+    GX_PERF0_QUAD_4CVG,
+    GX_PERF0_AVG_QUAD_CNT,
+    GX_PERF0_CLOCKS,
+} GXPerf0;
+
+typedef enum _GXPerf1 {
+    GX_PERF1_NONE,
+    GX_PERF1_TEXELS,
+    GX_PERF1_TX_IDLE,
+    GX_PERF1_TX_REGS,
+    GX_PERF1_TX_MEMSTALL,
+    GX_PERF1_TC_CHECK1_2,
+    GX_PERF1_TC_CHECK3_4,
+    GX_PERF1_TC_CHECK5_6,
+    GX_PERF1_TC_CHECK7_8,
+    GX_PERF1_TC_MISS,
+    GX_PERF1_CLOCKS,
+    GX_PERF1_VC_ELEMQ_FULL,
+    GX_PERF1_VC_MISSQ_FULL,
+    GX_PERF1_VC_MEMREQ_FULL,
+    GX_PERF1_VC_STATUS7,
+    GX_PERF1_VC_MISSREP_FULL,
+    GX_PERF1_VC_STREAMBUF_LOW,
+    GX_PERF1_VC_ALL_STALLS,
+    GX_PERF1_VERTICES,
+    GX_PERF1_FIFO_REQ,
+    GX_PERF1_CALL_REQ,
+    GX_PERF1_VC_MISS_REQ,
+    GX_PERF1_CP_ALL_REQ,
+} GXPerf1;
+
+typedef enum _GXVCachePerf {
+    GX_VC_ALL_STALLS,
+    GX_VC_ELEMQ_FULL,
+    GX_VC_MISSQ_FULL,
+    GX_VC_MEMREQ_FULL,
+    GX_VC_STATUS7,
+    GX_VC_MISSREP_FULL,
+    GX_VC_STREAMBUF_LOW,
+    GX_VC_VERTICES,
+    GX_VC_MISS_REQ,
+    GX_VC_ALL_REQ,
+} GXVCachePerf;
+
+typedef enum _GXWarningLevel {
+    GX_WARN_NONE,
+    GX_WARN_SEVERE,
+    GX_WARN_MEDIUM,
+    GX_WARN_ALL,
+} GXWarningLevel;
+
+typedef void (*GXDrawSyncCallback)(u16 token);
+typedef void (*GXDrawDoneCallback)(void);
+typedef void (*GXBreakPtCallback)(void);
+typedef void (*GXVerifyCallback)(GXWarningLevel level, u32 id, const char* msg);
+
+#define _GX_TF_CTF 0x20
+#define _GX_TF_ZTF 0x10
 
 #ifdef __cplusplus
 }

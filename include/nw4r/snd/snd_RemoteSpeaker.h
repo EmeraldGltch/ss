@@ -86,7 +86,7 @@ private:
     SpeakerCommand mInternalCommand; // at 0x14
     WENCInfo mEncodeInfo;            // at 0x18
     int mChannelIndex;               // at 0x38
-    WPADCallback *mWpadCallback;     // at 0x3C
+    WPADCallback mWpadCallback;      // at 0x3C
     OSAlarm mContinueAlarm;          // at 0x40
     OSAlarm mIntervalAlarm;          // at 0x70
     s64 mContinueBeginTime;          // at 0xA0

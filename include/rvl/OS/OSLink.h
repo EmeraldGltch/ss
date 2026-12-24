@@ -22,7 +22,7 @@ typedef struct OSRel OSRel;
 // OSModuleQueue __OSModuleList : 0x800030C8;
 // void* __OSStringTable : 0x800030D0;
 extern OSModuleQueue __OSModuleList;
-extern void *__OSStringTable;
+extern const void *__OSStringTable;
 
 struct OSModuleQueue {
     OSModuleInfo *head;

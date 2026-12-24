@@ -17,6 +17,7 @@ typedef enum {
     EXI_FREQ_32HZ,
 } EXIFreq;
 
+
 typedef struct EXIItem {
     u32 dev;              // at 0x0
     EXICallback callback; // at 0x4
@@ -27,31 +28,52 @@ typedef struct EXIData {
     EXICallback tcCallback;  // at 0x4
     EXICallback extCallback; // at 0x8
     volatile s32 state;      // at 0xC
-    s32 bytesRead;           // at 0x10
-    void *buffer;            // at 0x14
+    union {
+        s32 bytesRead;       // at 0x10
+        int immLen;
+    };
+    union {
+        void *buffer;        // at 0x14
+        u8 *immBuf;
+    };
     u32 dev;                 // at 0x18
     u32 id;                  // at 0x1C
-    UNKWORD WORD_0x20;
-    s32 numItems;     // at 0x24
-    EXIItem items[3]; // at 0x28
+    union {
+        UNKWORD WORD_0x20;
+        s32 idTime;
+    };
+    union {
+        s32 numItems;        // at 0x24
+        int items;
+    };
+    union {
+        EXIItem itemArray[3]; // at 0x28
+        EXIItem queue[3];
+    };
 } EXIData;
 
-BOOL EXIImm(EXIChannel chan, void *buf, s32 len, u32 type, EXICallback callback);
-BOOL EXIImmEx(EXIChannel chan, void *buf, s32 len, u32 type);
-BOOL EXIDma(EXIChannel chan, void *buf, s32 len, u32 type, EXICallback callback);
-BOOL EXISync(EXIChannel chan);
-void EXIClearInterrupts(EXIChannel chan, BOOL exi, BOOL tc, BOOL ext);
-EXICallback EXISetExiCallback(EXIChannel chan, EXICallback callback);
+
+BOOL EXIImm(s32 chan, void *buf, s32 len, u32 type, EXICallback callback);
+BOOL EXIImmEx(s32 chan, void *buf, s32 len, u32 type);
+BOOL EXIDma(s32 chan, void *buf, s32 len, u32 type, EXICallback callback);
+BOOL EXISync(s32 chan);
+u32 EXIClearInterrupts(s32 chan, int exi, int tc, int ext);
+EXICallback EXISetExiCallback(s32 chan, EXICallback callback);
 void EXIProbeReset(void);
-BOOL EXIProbe(EXIChannel chan);
-BOOL EXIAttach(EXIChannel chan, EXICallback callback);
-BOOL EXIDetach(EXIChannel chan);
-BOOL EXISelect(EXIChannel chan, u32 dev, u32 freq);
-BOOL EXIDeselect(EXIChannel chan);
+BOOL EXIProbe(s32 chan);
+s32 EXIProbeEx(s32 chan);
+BOOL EXIAttach(s32 chan, EXICallback callback);
+BOOL EXIDetach(s32 chan);
+BOOL EXISelectSD(s32 chan, u32 dev, u32 freq);
+BOOL EXISelect(s32 chan, u32 dev, u32 freq);
+BOOL EXIDeselect(s32 chan);
 void EXIInit(void);
-BOOL EXILock(EXIChannel chan, u32 dev, EXICallback callback);
-BOOL EXIUnlock(EXIChannel chan);
-s32 EXIGetID(EXIChannel chan, u32 dev, u32 *out);
+BOOL EXILock(s32 chan, u32 dev, EXICallback callback);
+BOOL EXIUnlock(s32 chan);
+u32 EXIGetState(s32 chan);
+s32 EXIGetID(s32 chan, u32 dev, u32 *out);
+s32 EXIGetType(s32 chan, u32 dev, u32 *type);
+char *EXIGetTypeString(u32 type);
 
 #ifdef __cplusplus
 }

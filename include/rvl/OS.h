@@ -7,6 +7,7 @@
 extern "C" {
 #endif
 // IWYU pragma: begin_exports
+#include "rvl/BASE/PPCArch.h"
 #include "rvl/OS/OS.h"
 #include "rvl/OS/OSAddress.h"
 #include "rvl/OS/OSAlarm.h"

@@ -13,6 +13,8 @@ void nandGetRelativeName(char *name, const char *path);
 void nandConvertPath(char *abs, const char *dir, const char *rel);
 BOOL nandIsPrivatePath(const char *path);
 BOOL nandIsUnderPrivatePath(const char *path);
+BOOL nandIsRelativePath(const char *path);
+BOOL nandIsAbsolutePath(const char *path);
 BOOL nandIsInitialized(void);
 void nandReportErrorCode(s32 result) DONT_INLINE;
 NANDResult nandConvertErrorCode(s32 result);

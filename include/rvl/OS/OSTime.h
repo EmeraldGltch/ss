@@ -39,14 +39,36 @@ typedef struct OSCalendarTime {
     s32 usec;      // at 0x24
 } OSCalendarTime;
 
+#define MONTH_MAX 12
+#define WEEK_DAY_MAX 7
+#define YEAR_DAY_MAX 365
+#define USEC_MAX 1000000
+#define MSEC_MAX 1000
+#define SECS_IN_MIN 60
+#define SECS_IN_HOUR 3600
+#define SECS_IN_DAY 86400
+#define SECS_IN_YEAR 31536000
+#define BIAS 0xB2575
+
+#define __OSSystemTime ((OSTime *)(OS_BASE_CACHED | 0x30D8))
+
+#define OSSecondsToTicks(x) ((OSTime)(x) * (OS_TIME_SPEED))
+#define OSMillisecondsToTicks(x) ((OSTime)(x) * (OS_TIME_SPEED / 1000))
+#define OSTicksToSeconds(x) ((x) / (OS_TIME_SPEED))
+#define OSTicksToMilliseconds(x) ((x) / (OS_TIME_SPEED / 1000))
+#define OSMicrosecondsToTicks(x) ((OSTime)(x) * (OS_TIME_SPEED / 125000) / 8)
+#define OSNanosecondsToTicks(x) ((OSTime)(x) * (OS_TIME_SPEED / 125000) / 8000)
+
 OSTime OSGetTime(void);
 OSTick OSGetTick(void);
 
 OSTime __OSGetSystemTime(void);
 OSTime __OSTimeToSystemTime(OSTime time);
+void __OSSetTime(OSTime time);
+void __OSSetTick(OSTick ticks);
 
 void OSTicksToCalendarTime(OSTime time, OSCalendarTime *cal);
-OSTime OSCalendarTimeToTicks(const OSCalendarTime *cal);
+OSTime OSCalendarTimeToTicks(OSCalendarTime *cal);
 
 #ifdef __cplusplus
 }

@@ -27,6 +27,7 @@ typedef struct SCRegion {
 } SCRegion;
 
 BOOL __SCF1(const char *type, char *buf, u32 sz);
+s8 SCGetProductGameRegion(void);
 BOOL SCGetProductAreaString(char *buf, u32 sz);
 s8 SCGetProductArea(void);
 

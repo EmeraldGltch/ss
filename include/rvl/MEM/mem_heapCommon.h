@@ -3,10 +3,7 @@
 #include "common.h"
 #include "rvl/MEM/mem_list.h"
 #include "rvl/OS.h" // IWYU pragma: export
-#include "string.h"
-
-
-// #include "string.h"
+#include <cstring>
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -17,22 +14,48 @@ typedef enum {
     MEM_HEAP_OPT_CAN_LOCK = (1 << 2)
 } MEMHeapOpt;
 
+typedef union MEMiHeapAttributes {
+    u32 val;
+    struct {
+        u32 unused : 24;
+        u32 opt : 8;
+    } fields;
+    struct {
+        u32 attribute_0_24 : 24;
+        u32 opt : 8;
+    };
+} MEMiHeapAttributes;
+
 typedef struct MEMiHeapHead {
-    u32 magic;     // at 0x0
-    MEMLink link;  // at 0x4
-    MEMList list;  // at 0xC
-    u8 *start;     // at 0x18
-    u8 *end;       // at 0x1C
+    union {
+        u32 magic;     // at 0x0
+        u32 signature;
+    };
+    MEMLink link;      // at 0x4
+    union {
+        MEMList list;  // at 0xC
+        MEMList childList;
+    };
+    union {
+        u8 *start;       // at 0x18
+        void *heapStart;
+    };
+    union {
+        u8 *end;       // at 0x1C
+        void *heapEnd;
+    };
     OSMutex mutex; // at 0x20
 
     union {
-        u32 attribute;
+        MEMiHeapAttributes attribute;
         struct {
             u32 attribute_0_24 : 24;
             u32 opt : 8;
         };
     }; // at 0x38
 } MEMiHeapHead;
+
+typedef MEMiHeapHead *MEMHeapHandle;
 
 void MEMiInitHeapHead(MEMiHeapHead *heap, u32 magic, void *start, void *end, u16 opt);
 void MEMiFinalizeHeap(MEMiHeapHead *heap);

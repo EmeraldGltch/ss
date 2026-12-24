@@ -510,7 +510,7 @@ void Manage_c::SetDiskCheckCallback() {
     DVDCheckDiskAsync(&mDvdCmd, DiskCheckCallback);
 }
 
-void Manage_c::DiskCheckCallback(s32 result, struct DVDFileInfo *info) {
+void Manage_c::DiskCheckCallback(s32 result, struct DVDCommandBlock *info) {
     if (result == 0) {
         GetInstance()->field_0x1C = 2;
     } else {

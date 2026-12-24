@@ -9,6 +9,7 @@ void __DVDShowFatalMessage(void);
 BOOL DVDSetAutoFatalMessaging(BOOL enable);
 BOOL __DVDGetAutoFatalMessaging(void);
 void __DVDPrintFatalMessage(void);
+void __DVDShowDeviceErrorMessage(void);
 
 #ifdef __cplusplus
 }

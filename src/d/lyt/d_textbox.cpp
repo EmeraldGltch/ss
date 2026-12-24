@@ -776,7 +776,7 @@ void dTextBox_c::setupGX() const {
     static mColor sFogColor = mColor(0);
     GXSetFog(GX_FOG_NONE, sFogColor, 0.0f, 0.0f, 0.0f, 0.0f);
     GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-    GXSetZTexture(0, GX_TF_Z8, 0);
+    GXSetZTexture(GX_ZT_DISABLE, GX_TF_Z8, 0);
     GXSetNumChans(1);
     GXSetChanCtrl(GX_COLOR0A0, false, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
     GXSetChanCtrl(GX_COLOR1A1, false, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);

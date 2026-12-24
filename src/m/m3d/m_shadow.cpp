@@ -370,7 +370,7 @@ void mShadow_c::drawAllShadows() {
         Mtx44 mtx;
         C_MTXOrtho(mtx, 0.0f, wid, 0.0f, wid, 0.0f, 1.0f);
         GXSetProjection(mtx, GX_ORTHOGRAPHIC);
-        GXSetLineWidth(0x18, 0);
+        GXSetLineWidth(0x18, GX_TO_ZERO);
         int i = 0;
         void *imgData = mpTexBuf;
         do {

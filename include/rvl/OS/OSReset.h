@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-typedef BOOL (*OSShutdownFunction)(u32 pass, u32 event);
+typedef BOOL (*OSShutdownFunction)(BOOL final, u32 event);
 
 typedef enum {
     OS_SD_PASS_FIRST,
@@ -21,7 +21,10 @@ typedef enum {
 
 typedef struct OSShutdownFunctionInfo {
     OSShutdownFunction func;             // at 0x0
-    u32 prio;                            // at 0x4
+    union {
+        u32 prio;                            // at 0x4
+        u32 priority;
+    };
     struct OSShutdownFunctionInfo *next; // at 0x8
     struct OSShutdownFunctionInfo *prev; // at 0xC
 } OSShutdownFunctionInfo;
@@ -32,13 +35,17 @@ typedef struct OSShutdownFunctionQueue {
 } OSShutdownFunctionQueue;
 
 void OSRegisterShutdownFunction(OSShutdownFunctionInfo *info);
-BOOL __OSCallShutdownFunctions(u32 pass, u32 event);
+void OSUnregisterShutdownFunction(OSShutdownFunctionInfo *info);
+void __OSReturnToMenu(u8 menuMode);
+void __OSReturnToMenuForError(void);
+void __OSHotResetForError(void);
+BOOL __OSCallShutdownFunctions(BOOL final, u32 event);
 void __OSShutdownDevices(u32 event);
-void __OSGetDiscState(u8 *out);
+u8 __OSGetDiscState(u8 last);
 void OSShutdownSystem(void);
 void OSReturnToMenu(void);
 u32 OSGetResetCode(void);
-void OSResetSystem(u32 arg0, u32 arg1, u32 arg2);
+void OSResetSystem(int arg0, u32 arg1, int arg2);
 
 void OSRestart(u32);
 void OSRebootSystem(void);

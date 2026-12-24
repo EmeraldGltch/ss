@@ -1,6 +1,7 @@
 #ifndef RVL_SDK_SC_SCAPI_H
 #define RVL_SDK_SC_SCAPI_H
 #include "common.h"
+#include "context_bte.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -51,35 +52,63 @@ typedef struct SCIdleMode {
     u8 slotLight; // at 0x1
 } SCIdleMode;
 
+#define SC_MAX_DEV_ENTRY_FOR_STD 10
+#define SC_MAX_DEV_ENTRY_FOR_SMP 6
+#define SC_MAX_DEV_ENTRY (SC_MAX_DEV_ENTRY_FOR_STD + SC_MAX_DEV_ENTRY_FOR_SMP)
+
+typedef struct SCDevInfo {
+    char devName[20];      // at 0x00
+    char at_0x14[1];
+    char UNK_0x15[0xB];
+    LINK_KEY linkKey;      // at 0x20
+    char UNK_0x30[0x10];
+} SCDevInfo;               // size 0x40
+
 typedef struct SCBtDeviceInfo {
     u8 mac[6];     // at 0x0
     char name[64]; // at 0x6
-} SCBtDeviceInfo;
+} SCBtDeviceInfo; // size 0x46
 
 typedef struct SCBtDeviceInfoArray {
     u8 numRemotes;                 // at 0x0
-    SCBtDeviceInfo registered[10]; // at 0x1
-    SCBtDeviceInfo active[6];      // at 0x2BD
+    SCBtDeviceInfo registered[SC_MAX_DEV_ENTRY_FOR_STD]; // at 0x1
+    SCBtDeviceInfo active[SC_MAX_DEV_ENTRY_FOR_SMP];      // at 0x2BD
 } SCBtDeviceInfoArray;
+
+typedef struct SCBtDeviceInfoSingle {
+    BD_ADDR bd_addr;
+    u8 bd_name[64];
+} SCBtDeviceInfoSingle;
+
+typedef struct SCBtCmpDevInfoSingle {
+    BD_ADDR bd_addr;
+    u8 bd_name[64];
+    u8 link_key[16];
+} SCBtCmpDevInfoSingle;
+
+typedef struct SCBtCmpDevInfoArray {
+    u8 num;
+    SCBtCmpDevInfoSingle info[SC_MAX_DEV_ENTRY_FOR_SMP];
+} SCBtCmpDevInfoArray;
 
 u8 SCGetAspectRatio(void);
 s8 SCGetDisplayOffsetH(void);
 u8 SCGetEuRgb60Mode(void);
-void SCGetIdleMode(SCIdleMode *mode);
+BOOL SCGetIdleMode(SCIdleMode *mode);
 u8 SCGetLanguage(void);
 u8 SCGetProgressiveMode(void);
 u8 SCGetScreenSaverMode(void);
 SCSoundMode SCGetSoundMode(void);
 u32 SCGetCounterBias(void);
-void SCGetBtDeviceInfoArray(SCBtDeviceInfoArray *info);
-void SCSetBtDeviceInfoArray(const SCBtDeviceInfoArray *info);
-u32 SCGetBtDpdSensibility(void);
+BOOL SCGetBtDeviceInfoArray(SCBtDeviceInfoArray *info);
+BOOL SCSetBtDeviceInfoArray(const SCBtDeviceInfoArray *info);
+u8 SCGetBtDpdSensibility(void);
 BOOL SCGetMplsMoviePlay(void);
 u8 SCGetWpadMotorMode(void);
-void SCSetWpadMotorMode(u8 mode);
+BOOL SCSetWpadMotorMode(u8 mode);
 u8 SCGetWpadSensorBarPosition(void);
 u8 SCGetWpadSpeakerVolume(void);
-void SCSetWpadSpeakerVolume(u8 vol);
+BOOL SCSetWpadSpeakerVolume(u8 vol);
 
 #ifdef __cplusplus
 }

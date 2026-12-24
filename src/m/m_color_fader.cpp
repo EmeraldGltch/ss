@@ -73,7 +73,7 @@ void mColorFader_c::draw() {
     __GXSetIndirectMask(0);
 
     GXSetNumTevStages(1);
-    GXSetTevOp(GX_TEVSTAGE0, 4);
+    GXSetTevOp(GX_TEVSTAGE0, GX_BLEND);
     GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
 
     if (mFaderColor.a == 255) {

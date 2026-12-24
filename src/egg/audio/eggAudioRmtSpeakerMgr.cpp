@@ -38,7 +38,7 @@ void AudioRmtSpeakerMgr::shutdownCallback(s32 arg1, s32 arg2) {
     sConnectTask[mTaskFinishCount].field_0x01 = true;
 }
 
-void AudioRmtSpeakerMgr::add_task(s32 i, WPADCallback *pCallback, bool enable) {
+void AudioRmtSpeakerMgr::add_task(s32 i, WPADCallback pCallback, bool enable) {
     BOOL intr = OSDisableInterrupts();
 
     u32 index = mTaskRequestCount;
@@ -53,14 +53,14 @@ void AudioRmtSpeakerMgr::add_task(s32 i, WPADCallback *pCallback, bool enable) {
     OSRestoreInterrupts(intr);
 }
 
-void AudioRmtSpeakerMgr::doSetup(s32 i, WPADCallback *pCallback) {
+void AudioRmtSpeakerMgr::doSetup(s32 i, WPADCallback pCallback) {
     if (!nw4r::snd::SoundSystem::GetRemoteSpeaker(i).Setup(pCallback)) {
         add_task(i, pCallback, true);
         sConnectTask[mTaskRequestCount].field_0x01 = true;
     }
 }
 
-void AudioRmtSpeakerMgr::doShutdown(s32 i, WPADCallback *pCallback) {
+void AudioRmtSpeakerMgr::doShutdown(s32 i, WPADCallback pCallback) {
     nw4r::snd::SoundSystem::GetRemoteSpeaker(i).Shutdown(pCallback);
 }
 
@@ -101,14 +101,14 @@ void AudioRmtSpeakerMgr::shutdownCallbackDirect(s32 arg1, s32 arg2) {
     doShutdown(arg1, shutdownCallbackDirect);
 }
 
-void AudioRmtSpeakerMgr::setup(s32 i, WPADCallback *pCallback) {
+void AudioRmtSpeakerMgr::setup(s32 i, WPADCallback pCallback) {
     WPADDeviceType ty;
     if (!sAudioRmtSpeakerConnectCanncelSw && WPADProbe(i, &ty) != WPAD_ERR_NO_CONTROLLER) {
         add_task(i, pCallback, true);
     }
 }
 
-void AudioRmtSpeakerMgr::shutdown(s32 i, WPADCallback *pCallback) {
+void AudioRmtSpeakerMgr::shutdown(s32 i, WPADCallback pCallback) {
     WPADDeviceType ty;
     if (!sAudioRmtSpeakerConnectCanncelSw) {
         if (WPADProbe(i, &ty) == WPAD_ERR_NO_CONTROLLER) {

@@ -20,18 +20,36 @@ enum OSMessageFlags_et
 };
 
 typedef struct OSMessageQueue {
-    OSThreadQueue sendQueue; // at 0x0
-    OSThreadQueue recvQueue; // at 0x8
-    OSMessage *buffer;       // at 0x10
-    s32 capacity;            // at 0x14
-    s32 front;               // at 0x18
-    s32 size;                // at 0x1C
+    union {
+        OSThreadQueue sendQueue; // at 0x0
+        OSThreadQueue queueSend;
+    };
+    union {
+        OSThreadQueue recvQueue; // at 0x8
+        OSThreadQueue queueReceive;
+    };
+    union {
+        OSMessage *buffer;       // at 0x10
+        void *msgArray;
+    };
+    union {
+        s32 capacity;            // at 0x14
+        s32 msgCount;
+    };
+    union {
+        s32 front;               // at 0x18
+        s32 firstIndex;
+    };
+    union {
+        s32 size;                // at 0x1C
+        s32 usedCount;
+    };
 } OSMessageQueue;
 
-void OSInitMessageQueue(OSMessageQueue *queue, OSMessage *buffer, s32 capacity);
-BOOL OSSendMessage(OSMessageQueue *queue, OSMessage mesg, u32 flags);
-BOOL OSReceiveMessage(OSMessageQueue *queue, OSMessage *mesg, u32 flags);
-BOOL OSJamMessage(OSMessageQueue *queue, OSMessage mesg, u32 flags);
+void OSInitMessageQueue(OSMessageQueue *queue, void *buffer, s32 capacity);
+BOOL OSSendMessage(OSMessageQueue *queue, OSMessage mesg, s32 flags);
+BOOL OSReceiveMessage(OSMessageQueue *queue, void *mesg, s32 flags);
+BOOL OSJamMessage(OSMessageQueue *queue, OSMessage mesg, s32 flags);
 
 #ifdef __cplusplus
 }

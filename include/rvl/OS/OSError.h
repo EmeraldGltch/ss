@@ -16,6 +16,12 @@ extern "C" {
     if (!(exp))                                                                                                        \
     OSPanic(__FILE__, __LINE__, __VA_ARGS__)
 
+#define ASSERTLINE(line, cond) do { } while (0)
+#define ASSERT(cond) ((void)0)
+#define ASSERTMSGLINE(line, cond, msg) do { } while (0)
+#define ASSERTMSG1LINE(line, cond, msg, arg1) do { } while (0)
+#define ASSERTMSG2LINE(line, cond, msg, arg1, arg2) do { } while (0)
+
 typedef enum {
     OS_ERR_SYSTEM_RESET,
     OS_ERR_MACHINE_CHECK,
@@ -39,6 +45,8 @@ typedef enum {
 } OSErrorType;
 
 typedef u16 OSError;
+
+
 typedef void (*OSErrorHandler)(OSError error, OSContext* context, ...);
 
 extern OSErrorHandler __OSErrorTable[OS_ERR_MAX];

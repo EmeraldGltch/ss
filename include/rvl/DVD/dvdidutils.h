@@ -7,7 +7,8 @@
 extern "C" {
 #endif
 
-BOOL DVDCompareDiskID(const DVDDiskID *id1, const DVDDiskID *id2);
+int DVDCompareDiskID(const DVDDiskID *id1, const DVDDiskID *id2);
+DVDDiskID *DVDGenerateDiskID(DVDDiskID *id, const char *game, const char *company, u8 diskNum, u8 version);
 
 #ifdef __cplusplus
 }

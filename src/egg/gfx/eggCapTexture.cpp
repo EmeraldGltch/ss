@@ -46,7 +46,7 @@ void CapTexture::capture(u16 x, u16 y, bool upscale, int format) {
     StateGX::ScopedAlpha alphaUpdate((mCapFlags & 2) != 0);
     GXSetZMode(true, GX_ALWAYS, (mCapFlags & 4) != 0);
     GXSetCopyClear(mClearColor, field_0x20);
-    GXSetCopyClamp(3);
+    GXSetCopyClamp(GX_CLAMP_ALL);
     StateGX::GXCopyTex_(dataPtr, true);
     GXSetCopyFilter(0, SAMPLE_PATTERN_OFF, 0, VFILTER_OFF.values);
 

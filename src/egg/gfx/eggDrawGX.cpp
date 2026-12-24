@@ -213,7 +213,7 @@ void DrawGX::BeginDrawScreen(bool b1, bool b2, bool b3) {
 void DrawGX::DrawLine(const EGG::Vector3f *pPoints, u16 numPoints, GXColor color, u8 thickness) {
     GXLoadPosMtxImm(s_cameraMtx.m, 0);
     GXSetChanMatColor(GX_COLOR0A0, color);
-    GXSetLineWidth(thickness, 0);
+    GXSetLineWidth(thickness, GX_TO_ZERO);
     GXBegin(GX_LINES, GX_VTXFMT0, numPoints);
     for (int i = 0; i < numPoints; i++) {
         GXPosition3f32(pPoints[i].x, pPoints[i].y, pPoints[i].z);
@@ -223,7 +223,7 @@ void DrawGX::DrawLine(const EGG::Vector3f *pPoints, u16 numPoints, GXColor color
 void DrawGX::DrawLineStrip(const EGG::Vector3f *pPoints, u16 numPoints, GXColor color, u8 thickness) {
     GXLoadPosMtxImm(s_cameraMtx.m, 0);
     GXSetChanMatColor(GX_COLOR0A0, color);
-    GXSetLineWidth(thickness, 0);
+    GXSetLineWidth(thickness, GX_TO_ZERO);
     GXBegin(GX_LINESTRIP, GX_VTXFMT0, numPoints);
     for (int i = 0; i < numPoints; i++) {
         GXPosition3f32(pPoints[i].x, pPoints[i].y, pPoints[i].z);
@@ -262,13 +262,13 @@ void DrawGX::ClearEfb(
     GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_AND, GX_ALWAYS, 0);
     SetBlendMode(BLEND_14);
     if (b3) {
-        GXSetZTexture(2, GX_TF_Z24X8, 0);
+        GXSetZTexture(GZ_ZT_REPLACE, GX_TF_Z24X8, 0);
         SetZMode(ZMODE_3);
         GXSetZCompLoc(0);
         SetVtxState(b4 ? VTX_TYPE_11 : VTX_TYPE_10);
         GXLoadPosMtxImm(mat, 0);
         GXCallDisplayList(s_DL[DL_16].mpList, s_DL[DL_16].mLen);
-        GXSetZTexture(0, GX_TF_Z24X8, 0);
+        GXSetZTexture(GX_ZT_DISABLE, GX_TF_Z24X8, 0);
         GXSetZCompLoc(1);
     } else {
         SetZMode(ZMODE_0);

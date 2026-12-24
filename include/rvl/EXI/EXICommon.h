@@ -32,15 +32,34 @@ typedef enum {
     EXI_MAX_TYPE
 } EXIType;
 
-typedef void (*EXICallback)(EXIChannel chan, struct OSContext *ctx);
+typedef void (*EXICallback)(s32 chan, struct OSContext *ctx);
+
+#define EXI_MEMORY_CARD_59 0x00000004
+#define EXI_MEMORY_CARD_123 0x00000008
+#define EXI_MEMORY_CARD_251 0x00000010
+#define EXI_MEMORY_CARD_507 0x00000020
+#define EXI_MEMORY_CARD_1019 0x00000040
+#define EXI_MEMORY_CARD_2043 0x00000080
+
+#define EXI_USB_ADAPTER 0x01010000
+#define EXI_NPDP_GDEV 0x01020000
+#define EXI_MODEM 0x02020000
+#define EXI_MARLIN 0x03010000
+#define EXI_ETHER_VIEWER 0x04220001
+#define EXI_ETHER 0x04020200
+#define EXI_MIC 0x04060000
+#define EXI_AD16 0x04120000
+#define EXI_RS232C 0x04040404
+#define EXI_STREAM_HANGER 0x04130000
+#define EXI_IS_VIEWER 0x05070000
 
 extern const u32 __EXIFreq;
 
-static u32 __EXISwap32(u32 val) {
-    return val >> 24 & 0x000000FF | val >> 8 & 0x0000FF00 | val << 8 & 0x00FF0000 | val << 24 & 0xFF000000;
-}
-
-BOOL EXIWriteReg(EXIChannel chan, u32 dev, UNKWORD r5, const void *buf, s32 len);
+BOOL EXIWriteReg(s32 chan, u32 dev, u32 exiCmd, void *reg, s32 size);
+BOOL EXIReadRam(s32 chan, u32 dev, u32 exiCmd, void *buffer, s32 size, EXICallback callback);
+BOOL EXIWriteRam(s32 chan, u32 dev, u32 exiCmd, void *buffer, s32 size, EXICallback callback);
+s32 EXIGetConsoleType(void);
+void EXIWait(void);
 
 #ifdef __cplusplus
 }

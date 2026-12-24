@@ -14,7 +14,10 @@ typedef void (*OSAlarmHandler)(struct OSAlarm *alarm, struct OSContext *ctx);
 typedef struct OSAlarm {
     OSAlarmHandler handler; // at 0x0
     u32 tag;                // at 0x4
-    s64 end;
+    union {
+        s64 end;
+        s64 fire;
+    };
     struct OSAlarm *prev; // at 0x10
     struct OSAlarm *next; // at 0x14
     s64 period;           // at 0x18

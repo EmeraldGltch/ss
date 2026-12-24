@@ -8,10 +8,12 @@
 extern "C" {
 #endif
 
-const u8 *OSUTF8to32(const u8 *utf8, u32 *utf32);
-const wchar_t *OSUTF16to32(const wchar_t *utf16, u32 *utf32);
+char *OSUTF8to32(const char *utf8, u32 *utf32);
+char *OSUTF32to8(u32 utf32, char *utf8);
+u16 *OSUTF16to32(const u16 *utf16, u32 *utf32);
+u16 *OSUTF32to16(u32 utf32, u16 *utf16);
 u8 OSUTF32toANSI(u32 utf32);
-wchar_t OSUTF32toSJIS(u32 utf32);
+u16 OSUTF32toSJIS(u32 utf32);
 
 #ifdef __cplusplus
 }

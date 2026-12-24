@@ -9,8 +9,7 @@ extern "C" {
 
 NANDResult NANDOpen(const char *path, NANDFileInfo *info, u8 mode);
 NANDResult NANDPrivateOpen(const char *path, NANDFileInfo *info, u8 mode);
-NANDResult
-NANDOpenAsync(const char *path, NANDFileInfo *info, u8 mode, NANDAsyncCallback callback, NANDCommandBlock *block);
+NANDResult NANDOpenAsync(const char *path, NANDFileInfo *info, u8 mode, NANDAsyncCallback callback, NANDCommandBlock *block);
 NANDResult NANDPrivateOpenAsync(
     const char *path, NANDFileInfo *info, u8 mode, NANDAsyncCallback callback, NANDCommandBlock *block
 );
@@ -26,7 +25,7 @@ NANDResult NANDSafeCloseAsync(NANDFileInfo *info, NANDAsyncCallback callback, NA
 
 NANDResult NANDChangeDir(const char *path);
 NANDResult NANDCreateDir(const char *path, u8 perm, u8 attr);
-NANDResult NANDSimpleSafeOpen(const char *path, NANDFileInfo *outInfo, int, void *buf, size_t bufLen);
+NANDResult NANDSimpleSafeOpen(const char *path, NANDFileInfo *outInfo, u8 accType, void *buf, u32 bufLen);
 NANDResult NANDSimpleSafeCancel(NANDFileInfo *info);
 NANDResult NANDSimpleSafeClose(NANDFileInfo *info);
 

@@ -11,6 +11,14 @@ extern "C" {
 #endif
 
 #define KPAD_MAX_SAMPLES 16
+#define KPAD_DPD_RESO_WX 1024
+#define KPAD_DPD_RESO_WY 768
+#define KPAD_USE_OBJECTS 2
+
+#define KPAD_BUTTON_MASK 0xFFFF
+#define KPAD_BUTTON_RPT 0x10000
+#define KPAD_BTN_NO_RPT_DELAY 0xFFFF
+#define KPAD_BTN_RPT_TIME_MAX 0xFFFF
 
 typedef union KPADEXStatus {
     struct {
@@ -87,6 +95,63 @@ typedef struct KPADUnifiedWpadStatus {
 
 typedef void (*KPADConnectCallback)(s32, s32);
 
+typedef struct KPADObject {
+    Vec2 center;
+    s8 error_fg;
+    s8 state_fg;
+} KPADObject;
+
+typedef struct KPADInsideStatus {
+    KPADStatus status;
+    WPADStatusEx uniRingBuf[12];
+    KPADObject kobj_sample[WPAD_MAX_DPD_OBJECTS];
+    KPADObject kobj_regular[KPAD_USE_OBJECTS];
+
+    Vec2 center_org;
+    Vec2 acc_horizon;
+    Vec2 obj_horizon;
+    Vec2 sec_nrm;
+    Vec2 sec_nrm_hori;
+    Vec2 accXY_nrm_hori;
+    Vec2 ah_circle_pos;
+    Vec hard_acc;
+
+    f32 pos_play_radius;
+    f32 pos_sensitivity;
+    f32 hori_play_radius;
+    f32 hori_sensitivity;
+    f32 dist_play_radius;
+    f32 dist_sensitivity;
+    f32 acc_play_radius;
+    f32 acc_sensitivity;
+    f32 dpd2pos_scale;
+    f32 dist_org;
+    f32 sec_dist;
+    f32 sec_length;
+    f32 trust_sec_length;
+
+    u16 btn_repeat_delay;
+    u16 btn_repeat_pulse;
+    u16 btn_repeat_time;
+    u16 btn_repeat_next;
+    u16 btn_cl_repeat_delay;
+    u16 btn_cl_repeat_pulse;
+    u16 btn_cl_repeat_time;
+    u16 btn_cl_repeat_next;
+    u16 ah_circle_ct;
+
+    s32 active_chan;
+    s32 is_dpd_enabled;
+    s32 valid_objs;
+    s32 repeat_count;
+    s32 dpd_valid2_ct;
+    s32 unk_0x116;
+    BOOL unk_0x3f0;
+    BOOL unk_0x3f4;
+    BOOL unk_0x3fc;
+    KPADConnectCallback dpd_ctrl_callback;
+} KPADInsideStatus;
+
 void KPADSetConnectCallback(u32, KPADConnectCallback);
 
 void KPADSetPosParam(s32 chan, f32 playRadius, f32 sensitivity);
@@ -104,6 +169,21 @@ void KPADInitEx(void * /* UNKTYPE */, u32);
 
 void KPADSetBtnRepeat(s32 chan, f32, f32);
 void KPADSetReviseMode(s32 chan, s32);
+
+void KPADSetFSStickClamp(s8 min, s8 max);
+void KPADSetObjInterval(f32 interval);
+void KPADSetSensorHeight(s32 chan, f32 level);
+void KPADReset(void);
+void KPADEnableDPD(s32 chan);
+void KPADDisableDPD(s32 chan);
+
+BOOL is_valid_device(s32 dev_type);
+s32 check_device(s32 chan, KPADInsideStatus* kp);
+void set_dpd_disable(s32 chan, s32 dev_type);
+void set_dpd_enable(s32 chan, s32 dev_type);
+void control_dpd_start_(s32 chan);
+void control_dpd_end_(s32 chan);
+void KPADiControlDpdCallback(s32 chan, s32 result);
 
 void KPADEnableMpls(s32 chan, s32);
 void KPADDisableMpls(s32 chan);

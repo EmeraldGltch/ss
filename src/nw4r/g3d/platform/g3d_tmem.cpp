@@ -193,7 +193,7 @@ void SetTMemLayout(TMemLayout layout) {
             GXTlutRegion *pRegion = saaTlutRegion;
 
             for (i = 0, addr = 0xF0000; i < GX_MAX_TEXMAP; i++, pRegion++, num++, addr += 0x2000) {
-                GXInitTlutRegion(pRegion, addr, 16);
+                GXInitTlutRegion(pRegion, addr, GX_TLUT_256);
             }
 
             sTlutRegionNum = num;
@@ -255,49 +255,49 @@ static void setTexRegion_(TMemCachePlan plan) {
             &saaTexRegion[TEX_REGION_DEFAULT][i],
             FALSE,
             scaaaTexRegionAddr[plan - 1].addrDefaultEven[i],
-            scaaaTexRegionSize[plan - 1].sizeDefaultEven[i],
+            (GXTexCacheSize)scaaaTexRegionSize[plan - 1].sizeDefaultEven[i],
             NULL,
-            3);
+            GX_TEXCACHE_NONE);
 
         GXInitTexCacheRegion(
             &saaTexRegion[TEX_REGION_DEFAULT_MIPMAP][i],
             FALSE,
             scaaaTexRegionAddr[plan - 1].addrDefaultMipMapEven[i],
-            scaaaTexRegionSize[plan - 1].sizeDefaultMipMapEven[i],
+            (GXTexCacheSize)scaaaTexRegionSize[plan - 1].sizeDefaultMipMapEven[i],
             scaaaTexRegionAddr[plan - 1].addrDefaultMipMapOdd[i],
-            scaaaTexRegionSize[plan - 1].sizeDefaultMipMapOdd[i]);
+            (GXTexCacheSize)scaaaTexRegionSize[plan - 1].sizeDefaultMipMapOdd[i]);
 
         GXInitTexCacheRegion(
             &saaTexRegion[TEX_REGION_CI][i],
             FALSE,
             scaaaTexRegionAddr[plan - 1].addrCiEven[i],
-            scaaaTexRegionSize[plan - 1].sizeCiEven[i],
+            (GXTexCacheSize)scaaaTexRegionSize[plan - 1].sizeCiEven[i],
             NULL,
-            3);
+            GX_TEXCACHE_NONE);
 
         GXInitTexCacheRegion(
             &saaTexRegion[TEX_REGION_CI_MIPMAP][i],
             FALSE,
             scaaaTexRegionAddr[plan - 1].addrCiMipMapEven[i],
-            scaaaTexRegionSize[plan - 1].sizeCiMipMapEven[i],
+            (GXTexCacheSize)scaaaTexRegionSize[plan - 1].sizeCiMipMapEven[i],
             scaaaTexRegionAddr[plan - 1].addrCiMipMapOdd[i],
-            scaaaTexRegionSize[plan - 1].sizeCiMipMapOdd[i]);
+            (GXTexCacheSize)scaaaTexRegionSize[plan - 1].sizeCiMipMapOdd[i]);
 
         GXInitTexCacheRegion(
             &saaTexRegion[TEX_REGION_RGBA8][i],
             FALSE,
             scaaaTexRegionAddr[plan - 1].addrRgba8Even[i],
-            scaaaTexRegionSize[plan - 1].sizeRgba8Even[i],
+            (GXTexCacheSize)scaaaTexRegionSize[plan - 1].sizeRgba8Even[i],
             scaaaTexRegionAddr[plan - 1].addrRgba8Odd[i],
-            scaaaTexRegionSize[plan - 1].sizeRgba8Odd[i]);
+            (GXTexCacheSize)scaaaTexRegionSize[plan - 1].sizeRgba8Odd[i]);
 
         GXInitTexCacheRegion(
             &saaTexRegion[TEX_REGION_RGBA8_MIPMAP][i],
             FALSE,
             scaaaTexRegionAddr[plan - 1].addrRgba8MipMapEven[i],
-            scaaaTexRegionSize[plan - 1].sizeRgba8MipMapEven[i],
+            (GXTexCacheSize)scaaaTexRegionSize[plan - 1].sizeRgba8MipMapEven[i],
             scaaaTexRegionAddr[plan - 1].addrRgba8MipMapOdd[i],
-            scaaaTexRegionSize[plan - 1].sizeRgba8MipMapOdd[i]);
+            (GXTexCacheSize)scaaaTexRegionSize[plan - 1].sizeRgba8MipMapOdd[i]);
         // clang-format on
     }
 

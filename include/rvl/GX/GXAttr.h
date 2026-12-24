@@ -13,10 +13,19 @@ typedef struct _GXVtxDescList {
 } GXVtxDescList;
 
 typedef struct _GXVtxAttrFmtList {
-    GXAttr attr;         // at 0x0
-    GXCompCnt compCnt;   // at 0x4
-    GXCompType compType; // at 0x8
-    u8 shift;            // at 0xC
+    GXAttr attr; // at 0x0
+    union {
+        GXCompCnt compCnt;
+        GXCompCnt cnt; // at 0x4
+    };
+    union {
+        GXCompType compType;
+        GXCompType type; // at 0x8
+    };
+    union {
+        u8 shift; // at 0xC
+        u8 frac;
+    };
 } GXVtxAttrFmtList;
 
 void GXSetVtxDesc(GXAttr name, GXAttrType type);
@@ -46,10 +55,7 @@ void __GXSetVCD(void);
 void __GXCalculateVLim(void);
 void __GXSetVAT(void);
 
-void GXSetTexCoordGen(GXTexCoordID id, GXTexGenType type, GXTexGenSrc src, u32 texMtxIdx);
-// // TODO: What matrix index is this???
-// GXSetTexCoordGen2(id, type, src, texMtxIdx, FALSE, 125);
-// }
+#define GXSetTexCoordGen(id, type, src, texMtxIdx) GXSetTexCoordGen2((id), (type), (src), (texMtxIdx), GX_FALSE, 125)
 
 #ifdef __cplusplus
 }

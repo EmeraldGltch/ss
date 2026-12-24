@@ -6,11 +6,23 @@
 #include "rvl/OS/OSThread.h"
 #include "rvl/OS/OSContext.h"
 #include "rvl/OS/OSExec.h"
+#include "rvl/DSP/dsp_hardware.h"
+#include "rvl/DVD/dvd.h"
 
 
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+#define OS_BASE_CACHED 0x80000000
+#define OS_BASE_UNCACHED 0xC0000000
+#define OS_CACHED_REGION_PREFIX 0x8000
+#define OS_DBINTERFACE_ADDR 0x40
+#define __DIRegs ((volatile u32*)0xCD006000)
+#define __DSPRegs ((volatile u16*)0xCC005000)
+#define __AIRegs ((volatile u32*)0xCD006C00)
+#define __EXIRegs ((volatile u32*)0xCD006800)
+#define __SIRegs ((volatile u32*)0xCC006400)
 
 /**
  * For more details, see:
@@ -45,23 +57,50 @@ extern "C" {
     type OS_##name AT_ADDRESS(addr);
 
 typedef struct OSBootInfo {
-    u32 appName;    // at 0x0
-    u16 appMaker;   // at 0x4
-    u8 diskID;      // at 0x6
-    u8 diskVer;     // at 0x7
-    u8 strmEnable;  // at 0x8
-    u8 strmBufSize; // at 0x9
-    char UNK_0xA[0x18 - 0xA];
-    u32 rvlDiscMagic; // at 0x18
-    u32 gcDiscMagic;  // at 0x1C
-    u32 bootMagic;    // at 0x20
+    union {
+        struct {
+            union {
+                struct {
+                    u32 appName;    // at 0x0
+                    u16 appMaker;   // at 0x4
+                    u8 diskID;      // at 0x6
+                    u8 diskVer;     // at 0x7
+                    u8 strmEnable;  // at 0x8
+                    u8 strmBufSize; // at 0x9
+                    char UNK_0xA[0x18 - 0xA];
+                };
+                struct {
+                    char gameName[4];
+                    char company[2];
+                    u8 disk;
+                    u8 version;
+                    u8 streaming;
+                    u8 streamBufSize;
+                    char padding[0x18 - 0xA];
+                };
+            };
+            u32 rvlDiscMagic; // at 0x18
+            u32 gcDiscMagic;  // at 0x1C
+        };
+        DVDDiskID DVDDiskID;
+    };
+    union {
+        u32 bootMagic; // at 0x20
+        u32 magic;
+    };
     u32 aplVersion;   // at 0x24
     u32 physMemSize;  // at 0x28
     u32 consoleType;  // at 0x2C
     void *arenaLo;    // at 0x30
     void *arenaHi;    // at 0x34
-    void *fstStart;   // at 0x38
-    u32 fstSize;      // at 0x3C
+    union {
+        void *fstStart;      // at 0x38
+        void *FSTLocation;
+    };
+    union {
+        u32 fstSize;      // at 0x3C
+        u32 FSTMaxLength;
+    };
 } OSBootInfo;
 
 typedef struct OSDebugInterface {
@@ -122,11 +161,14 @@ OS_DEF_GLOBAL_VAR(void*, LAST_REL,                       0x800030CC);
 OS_DEF_GLOBAL_VAR(void*, REL_NAME_TABLE,                 0x800030D0);
 OS_DEF_GLOBAL_VAR(u32, DOL_TOTAL_TEXT_DATA,              0x800030D4);
 OS_DEF_GLOBAL_VAR(s64, SYSTEM_TIME,                      0x800030D8);
+OS_DEF_GLOBAL_VAR(u16, WIRELESS_PAD_FIX_MODE,            0x800030E0);
+OS_DEF_GLOBAL_VAR(u8, PAD_UNKNOWN_800030E3,              0x800030E3);
 OS_DEF_GLOBAL_VAR(u16, GC_PAD_3_BTN,                     0x800030E4);
 OS_DEF_GLOBAL_VAR(volatile u16, DVD_DEVICE_CODE_ADDR,    0x800030E6);
 OS_DEF_GLOBAL_VAR(u8, BI2_DEBUG_FLAG,                    0x800030E8);
 OS_DEF_GLOBAL_VAR(u8, PAD_SPEC,                          0x800030E9);
 OS_DEF_GLOBAL_VAR(struct OSExecParams*, DOL_EXEC_PARAMS, 0x800030F0);
+OS_DEF_GLOBAL_VAR(u32, APPLOADER_OFFSET,                   0x800030F4);
 OS_DEF_GLOBAL_VAR(u32, PHYSICAL_MEM1_SIZE,               0x80003100);
 OS_DEF_GLOBAL_VAR(u32, SIMULATED_MEM1_SIZE,              0x80003104);
 OS_DEF_GLOBAL_VAR(void*, USABLE_MEM1_START,              0x8000310C);
@@ -148,10 +190,13 @@ OS_DEF_GLOBAL_VAR(u8, BOOT_PROGRAM_TARGET,               0x8000315C);
 OS_DEF_GLOBAL_VAR(u8, APPLOADER_TARGET,                  0x8000315D);
 OS_DEF_GLOBAL_VAR(BOOL, MIOS_SHUTDOWN_FLAG,              0x80003164);
 OS_DEF_GLOBAL_VAR(u32, CURRENT_APP_NAME,                 0x80003180);
-OS_DEF_GLOBAL_VAR(u8, CURRENT_APP_TYPE,                  0x80003184);
+OS_DEF_GLOBAL_VAR(u8, CURRENT_APP_TYPE,                   0x80003184);
+OS_DEF_GLOBAL_VAR(u8, LOCKED_FLAG,                       0x80003187);
 OS_DEF_GLOBAL_VAR(u32, MINIMUM_IOS_VERSION,              0x80003188);
 OS_DEF_GLOBAL_VAR(u32, NAND_TITLE_LAUNCH_CODE,           0x8000318C);
 OS_DEF_GLOBAL_VAR(u32, NAND_TITLE_RETURN_CODE,           0x80003190);
+OS_DEF_GLOBAL_VAR(u32, LAUNCH_PARTITION_TYPE,            0x80003194);
+OS_DEF_GLOBAL_VAR(u8, DEVICE_CHECK_CODE,                 0x8000319C);
 OS_DEF_GLOBAL_ARR(u8, SC_PRDINFO, [0x100],               0x80003800);
 // clang-format on
 

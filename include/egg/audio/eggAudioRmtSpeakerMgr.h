@@ -12,15 +12,15 @@ struct AudioRmtSpeakerTask {
     bool field_0x00;
     bool field_0x01;
     s32 mChannel;
-    WPADCallback *mpCallback;
+    WPADCallback mpCallback;
 };
 
 class AudioRmtSpeakerMgr {
 public:
     static void calc();
 
-    static void setup(s32 i, WPADCallback *pCallback);
-    static void shutdown(s32 i, WPADCallback *pCallback);
+    static void setup(s32 i, WPADCallback pCallback);
+    static void shutdown(s32 i, WPADCallback pCallback);
 
     static void connectAllByForce();
     static void disconnectAllByForce();
@@ -30,9 +30,9 @@ public:
 private:
     static void setupCallback(s32, s32);
     static void shutdownCallback(s32, s32);
-    static void add_task(s32 i, WPADCallback *pCallback, bool);
-    static void doSetup(s32 i, WPADCallback *pCallback);
-    static void doShutdown(s32 i, WPADCallback *pCallback);
+    static void add_task(s32 i, WPADCallback pCallback, bool);
+    static void doSetup(s32 i, WPADCallback pCallback);
+    static void doShutdown(s32 i, WPADCallback pCallback);
     static void setupCallbackDirect(s32, s32);
     static void shutdownCallbackDirect(s32, s32);
     static bool sAudioRmtSpeakerConnectCanncelSw;

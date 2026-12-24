@@ -8,7 +8,7 @@
 extern "C" {
 #endif
 
-void __OSEnableBarnacle(EXIChannel, u32);
+void __OSEnableBarnacle(s32, u32);
 
 #ifdef __cplusplus
 }

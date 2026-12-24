@@ -544,7 +544,7 @@ public:
                 mValidFlag |= mask;
                 mTexObj[id] = *pGXObj;
 
-                GXLoadTexObj(pGXObj, id);
+                GXLoadTexObj(const_cast<GXTexObj *>(pGXObj), id);
 
                 sTexCoordScale.UpdateTexMapSize(id, GXGetTexObjWidth(pGXObj), GXGetTexObjHeight(pGXObj));
             }
