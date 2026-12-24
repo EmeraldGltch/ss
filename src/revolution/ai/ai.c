@@ -4,34 +4,16 @@
 
 const char* __AIVersion = "<< RVL_SDK - AI \trelease build: Aug 23 2010 17:29:47 (0x4302_145) >>";
 
-#define __REGISTER register
-
 static AIDCallback __AID_Callback;
 static u8* __CallbackStack;
 static u8* __OldStack;
-static BOOL __AI_init_flag;
-static BOOL __AID_Active;
 static OSTime bound_32KHz;
 static OSTime bound_48KHz;
 static OSTime min_wait;
 static OSTime max_wait;
 static OSTime buffer;
-
-typedef struct {
-    OSTime t_start;
-    OSTime t1;
-    OSTime t2;
-    OSTime t3;
-    OSTime t4;
-    OSTime t_end;
-} STRUCT_TIMELOG;
-STRUCT_TIMELOG __AIprofile;
-
-OSTime __ai_src_time_start;
-OSTime __ai_src_time_end;
-
-// prototypes
-STRUCT_TIMELOG* __ai_src_get_time(void);
+static BOOL __AID_Active;
+static BOOL __AI_init_flag;
 
 static void __AIDHandler(s16 interrupt, OSContext* context);
 static void __AICallbackStackSwitch(void* cb);
@@ -59,10 +41,6 @@ void AIInitDMA(u32 start_addr, u32 length) {
     OSRestoreInterrupts(old);
 }
 
-BOOL AIGetDMAEnableFlag(void) {
-    return (__DSPRegs[27] & (1 << 15)) >> 15;
-}
-
 void AIStartDMA(void) {
     __DSPRegs[27] = __DSPRegs[27] | 0x8000;
 }
@@ -87,7 +65,7 @@ BOOL AICheckInit(void) {
     return __AI_init_flag;
 }
 
-void AISetDSPSampleRate(u32 rate) {
+static void AISetDSPSampleRate(u32 rate) {
     BOOL old;
 
     if (rate != AIGetDSPSampleRate()) {
@@ -125,9 +103,6 @@ void AIInit(u8* stack) {
         __AIRegs[0] = (__AIRegs[0] & ~0x20) | (0x1 << 5);
 
         AISetDSPSampleRate(AI_SAMPLERATE_32KHZ);
-#if DEBUG
-        OSReport("AIInit(): DSP is 32KHz\n");
-#endif
 
         __AID_Callback = NULL;
         __CallbackStack = stack;
@@ -138,10 +113,6 @@ void AIInit(u8* stack) {
         __OSUnmaskInterrupts(0x04000000);
         __AI_init_flag = TRUE;
     }
-}
-
-void AIReset(void) {
-    __AI_init_flag = FALSE;
 }
 
 static void __AIDHandler(s16 interrupt, OSContext* context) {
@@ -201,10 +172,6 @@ void __AI_SRC_INIT(void) {
     Init_Cnt = 0;
     temp = 0;
 
-#if DEBUG
-    __AIprofile.t_start = OSGetTime();
-#endif
-
     while (!done) {
         OLD_SET_REG_FIELD(0, __AIRegs[0], 1, 5, 1);
         OLD_SET_REG_FIELD(0, __AIRegs[0], 1, 1, 0);
@@ -238,15 +205,4 @@ void __AI_SRC_INIT(void) {
     }
     while (rising_48khz + temp > OSGetTime()) {
     }
-#if DEBUG
-    __AIprofile.t_end = OSGetTime();
-#endif
-}
-
-STRUCT_TIMELOG* __ai_src_get_time(void) {
-#if DEBUG
-    return &__AIprofile;
-#else
-    return NULL;
-#endif
 }

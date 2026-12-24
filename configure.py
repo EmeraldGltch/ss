@@ -1417,7 +1417,7 @@ config.libs = [
             Object(NonMatching, "revolution/thp/THPDec.c"),
             Object(NonMatching, "revolution/thp/THPAudio.c"),
             Object(NonMatching, "revolution/kpr/kpr_lib.c"),
-            Object(NonMatching, "revolution/ai/ai.c"),
+            Object(Matching, "revolution/ai/ai.c"),
             Object(Matching, "revolution/arc/arc.c"),
             Object(NonMatching, "revolution/ax/AX.c"),
             Object(NonMatching, "revolution/ax/AXAlloc.c"),

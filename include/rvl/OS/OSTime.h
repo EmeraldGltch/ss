@@ -57,7 +57,7 @@ typedef struct OSCalendarTime {
 #define OSTicksToSeconds(x) ((x) / (OS_TIME_SPEED))
 #define OSTicksToMilliseconds(x) ((x) / (OS_TIME_SPEED / 1000))
 #define OSMicrosecondsToTicks(x) ((OSTime)(x) * (OS_TIME_SPEED / 125000) / 8)
-#define OSNanosecondsToTicks(x) ((OSTime)(x) * (OS_TIME_SPEED / 125000) / 8000)
+#define OSNanosecondsToTicks(x) ((x) * (OS_TIME_SPEED / 125000) / 8000)
 
 OSTime OSGetTime(void);
 OSTick OSGetTick(void);

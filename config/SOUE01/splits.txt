@@ -3143,9 +3143,9 @@ revolution/kpr/kpr_lib.c:
 
 revolution/ai/ai.c:
 	.text       start:0x8039AF80 end:0x8039B56C align:16
-	.data       start:0x8054D880 end:0x8054D8C8
-	.sdata      start:0x805748F8 end:0x80574900
-	.sbss       start:0x80575E00 end:0x80575E40
+	.data       start:0x8054D880 end:0x8054D8C5
+	.sdata      start:0x805748F8 end:0x805748FC
+	.sbss       start:0x80575E00 end:0x80575E3C
 
 revolution/arc/arc.c:
 	.text       start:0x8039B570 end:0x8039BF58 align:16
