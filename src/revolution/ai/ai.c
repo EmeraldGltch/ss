@@ -4,20 +4,20 @@
 
 const char* __AIVersion = "<< RVL_SDK - AI \trelease build: Aug 23 2010 17:29:47 (0x4302_145) >>";
 
-static AIDCallback __AID_Callback;
-static u8* __CallbackStack;
-static u8* __OldStack;
-static OSTime bound_32KHz;
-static OSTime bound_48KHz;
-static OSTime min_wait;
-static OSTime max_wait;
-static OSTime buffer;
-static BOOL __AID_Active;
-static BOOL __AI_init_flag;
+AIDCallback __AID_Callback;
+u8* __CallbackStack;
+u8* __OldStack;
+OSTime bound_32KHz;
+OSTime bound_48KHz;
+OSTime min_wait;
+OSTime max_wait;
+OSTime buffer;
+BOOL __AID_Active;
+BOOL __AI_init_flag;
 
-static void __AIDHandler(s16 interrupt, OSContext* context);
-static void __AICallbackStackSwitch(void* cb);
-static void __AI_SRC_INIT(void);
+void __AIDHandler(s16 interrupt, OSContext* context);
+void __AICallbackStackSwitch(void* cb);
+void __AI_SRC_INIT(void);
 
 AIDCallback AIRegisterDMACallback(AIDCallback callback) {
     AIDCallback old_callback;
@@ -115,7 +115,7 @@ void AIInit(u8* stack) {
     }
 }
 
-static void __AIDHandler(s16 interrupt, OSContext* context) {
+void __AIDHandler(s16 interrupt, OSContext* context) {
     OSContext exceptionContext;
     u16 tmp;
 
@@ -137,7 +137,7 @@ static void __AIDHandler(s16 interrupt, OSContext* context) {
     OSSetCurrentContext(context);
 }
 
-static asm void __AICallbackStackSwitch(__REGISTER void* cb) {
+asm void __AICallbackStackSwitch(__REGISTER void* cb) {
     fralloc
     lis r5, __OldStack@ha
     addi r5, r5, __OldStack@l

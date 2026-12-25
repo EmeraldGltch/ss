@@ -6,31 +6,31 @@
 #define AX_AUX_AB_SLOT_SIZE (AX_SAMPLES_PER_FRAME * 4)
 #define AX_AUX_C_SLOT_SIZE (AX_SAMPLES_PER_FRAME * 3)
 
-static u32 __AXAuxA[3][AX_AUX_AB_SLOT_SIZE] ALIGN_DECL(32);
-static u32 __AXAuxB[3][AX_AUX_AB_SLOT_SIZE] ALIGN_DECL(32);
-static u32 __AXAuxC[3][AX_AUX_C_SLOT_SIZE] ALIGN_DECL(32);
+u32 __AXAuxA[3][AX_AUX_AB_SLOT_SIZE] ALIGN_DECL(32);
+u32 __AXAuxB[3][AX_AUX_AB_SLOT_SIZE] ALIGN_DECL(32);
+u32 __AXAuxC[3][AX_AUX_C_SLOT_SIZE] ALIGN_DECL(32);
 
-static u8 __clearAuxA[4];
-static u8 __clearAuxB[4];
-static u8 __clearAuxC[4];
+u8 __clearAuxA[4];
+u8 __clearAuxB[4];
+u8 __clearAuxC[4];
 
-static AXAuxCallback __AXCallbackAuxA;
-static AXAuxCallback __AXCallbackAuxB;
-static AXAuxCallback __AXCallbackAuxC;
+AXAuxCallback __AXCallbackAuxA;
+AXAuxCallback __AXCallbackAuxB;
+AXAuxCallback __AXCallbackAuxC;
 
-static void* __AXContextAuxA;
-static void* __AXContextAuxB;
-static void* __AXContextAuxC;
+void* __AXContextAuxA;
+void* __AXContextAuxB;
+void* __AXContextAuxC;
 
-static void* __AXAuxAInput;
-static void* __AXAuxAOutput;
-static void* __AXAuxBInput;
-static void* __AXAuxBOutput;
-static void* __AXAuxCInput;
-static void* __AXAuxCOutput;
+void* __AXAuxAInput;
+void* __AXAuxAOutput;
+void* __AXAuxBInput;
+void* __AXAuxBOutput;
+void* __AXAuxCInput;
+void* __AXAuxCOutput;
 
-static u32 __AXAuxInputPosition;
-static u32 __AXAuxOutputPosition;
+u32 __AXAuxInputPosition;
+u32 __AXAuxOutputPosition;
 u32 __AXAuxCpuReadWritePosition;
 
 void __AXAuxInit(void) {
