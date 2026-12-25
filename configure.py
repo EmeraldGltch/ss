@@ -1434,7 +1434,7 @@ config.libs = [
             Object(NonMatching, "revolution/axfx/AXFXReverbStdExp.c"),
             Object(NonMatching, "revolution/axfx/AXFXReverbStdExpDpl2.c"),
             Object(Matching, "revolution/axfx/AXFXHooks.c"),
-            Object(NonMatching, "revolution/base/PPCArch.c"),
+            Object(Matching, "revolution/base/PPCArch.c"),
             Object(NonMatching, "revolution/os/OS.c"),
             Object(NonMatching, "revolution/os/OSAlarm.c"),
             Object(NonMatching, "revolution/os/OSAlloc.c"),
