@@ -1422,7 +1422,7 @@ config.libs = [
             Object(NonMatching, "revolution/ax/AX.c"),
             Object(NonMatching, "revolution/ax/AXAlloc.c"),
             Object(Matching, "revolution/ax/AXAux.c"),
-            Object(NonMatching, "revolution/ax/AXCL.c"),
+            Object(Matching, "revolution/ax/AXCL.c"),
             Object(NonMatching, "revolution/ax/AXOut.c"),
             Object(NonMatching, "revolution/ax/AXSPB.c"),
             Object(NonMatching, "revolution/ax/AXVPB.c"),
