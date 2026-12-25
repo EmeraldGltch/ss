@@ -3243,7 +3243,7 @@ revolution/os/OSAlarm.c:
 
 revolution/os/OSAlloc.c:
 	.text       start:0x803A3C60 end:0x803A3F80 align:16
-	.sdata      start:0x80574950 end:0x80574958
+	.sdata      start:0x80574950 end:0x80574954
 	.sbss       start:0x80575FD0 end:0x80575FE0
 
 revolution/os/OSArena.c:
@@ -3257,7 +3257,7 @@ revolution/os/OSAudioSystem.c:
 
 revolution/os/OSCache.c:
 	.text       start:0x803A4540 end:0x803A4B98 align:16
-	.data       start:0x80551178 end:0x80551300
+	.data       start:0x80551178 end:0x805512F9
 
 revolution/os/OSContext.c:
 	.text       start:0x803A4BA0 end:0x803A559C align:16
@@ -3265,8 +3265,8 @@ revolution/os/OSContext.c:
 
 revolution/os/OSError.c:
 	.text       start:0x803A55A0 end:0x803A5B2C align:16
-	.data       start:0x805514B8 end:0x80551798
-	.sdata      start:0x80574960 end:0x80574968
+	.data       start:0x805514B8 end:0x80551791
+	.sdata      start:0x80574960 end:0x80574966
 	.bss        start:0x805E69D0 end:0x805E6A20
 
 revolution/os/OSExec.c:
@@ -3278,25 +3278,25 @@ revolution/os/OSExec.c:
 
 revolution/os/OSFatal.c:
 	.text       start:0x803A73E0 end:0x803A8008 align:16
-	.sdata      start:0x80574978 end:0x80574980
+	.sdata      start:0x80574978 end:0x8057497C
 	.sdata2     start:0x8057E6D8 end:0x8057E718
 	.bss        start:0x805E6A40 end:0x805E6D20
 
 revolution/os/OSFont.c:
 	.text       start:0x803A8010 end:0x803A8CF8 align:16
-	.data       start:0x80551AE8 end:0x805525F8
-	.sdata      start:0x80574980 end:0x80574988
+	.data       start:0x80551AE8 end:0x805525F2
+	.sdata      start:0x80574980 end:0x80574982
 	.sbss       start:0x80576000 end:0x80576010
 	.sdata2     start:0x8057E718 end:0x8057E720
 
 revolution/os/OSInterrupt.c:
 	.text       start:0x803A8D00 end:0x803A94D0 align:16
 	.data       start:0x805525F8 end:0x80552628
-	.sbss       start:0x80576010 end:0x80576028
+	.sbss       start:0x80576010 end:0x80576024
 
 revolution/os/OSLink.c:
 	.text       start:0x803A94D0 end:0x803A9FF4 align:16
-	.data       start:0x80552628 end:0x80552678
+	.data       start:0x80552628 end:0x80552677
 
 revolution/os/OSMessage.c:
 	.text       start:0x803AA000 end:0x803AA20C align:16
@@ -3304,7 +3304,7 @@ revolution/os/OSMessage.c:
 revolution/os/OSMemory.c:
 	.text       start:0x803AA210 end:0x803AAA8C align:16
 	.data       start:0x80552678 end:0x80552688
-	.sbss       start:0x80576028 end:0x80576030
+	.sbss       start:0x80576028 end:0x8057602C
 
 revolution/os/OSMutex.c:
 	.text       start:0x803AAA90 end:0x803AADAC align:16
@@ -3342,7 +3342,7 @@ revolution/os/OSUtf.c:
 revolution/os/OSIpc.c:
 	.text       start:0x803AE170 end:0x803AE1A8 align:16
 	.sdata      start:0x80574990 end:0x80574994
-	.sbss       start:0x80576058 end:0x80576060
+	.sbss       start:0x80576058 end:0x8057605C
 
 revolution/os/OSStateTM.c:
 	.text       start:0x803AE1B0 end:0x803AE8B4 align:16
