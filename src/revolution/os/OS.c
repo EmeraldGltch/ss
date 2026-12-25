@@ -21,13 +21,9 @@ extern void EnableMetroTRKInterrupts(void);
 
 const char* __OSVersion = "<< RVL_SDK - OS \trelease build: Aug 23 2010 17:33:06 (0x4302_145) >>";
 
-static DVDDriveInfo DriveInfo;
-static DVDCommandBlock DriveBlock;
-OSExecParams __OSRebootParams;
-
-#ifdef SDK_SEP2006
-static char GameNameBuffer[5];
-#endif
+extern DVDDriveInfo DriveInfo;
+extern DVDCommandBlock DriveBlock;
+extern OSExecParams __OSRebootParams;
 
 extern u32 __PADSpec;
 
@@ -41,11 +37,13 @@ static OSBootInfo* BootInfo;
 static u32* BI2DebugFlag;
 static u32 BI2DebugFlagHolder;
 
-void (**OSExceptionTable)(u8, OSContext*);
-BOOL AreWeInitialized;
-f32 ZeroPS[2];
-f64 ZeroF;
-BOOL __OSIsGcam;
+char GameNameBuffer[8];
+
+static void (**OSExceptionTable)(u8, OSContext*);
+static BOOL AreWeInitialized;
+static f32 ZeroPS[2];
+static f64 ZeroF;
+DECL_WEAK BOOL __OSIsGcam;
 BOOL __OSInNandBoot;
 BOOL __OSInIPL;
 
@@ -113,43 +111,43 @@ asm void __OSFPRInit(void) {
     ps_mr f30, f0
     ps_mr f31, f0
 
-skip_ps_init:
-    lfd f0, ZeroF(r13)
-    fmr f1, f0
-    fmr f2, f0
-    fmr f3, f0
-    fmr f4, f0
-    fmr f5, f0
-    fmr f6, f0
-    fmr f7, f0
-    fmr f8, f0
-    fmr f9, f0
-    fmr f10, f0
-    fmr f11, f0
-    fmr f12, f0
-    fmr f13, f0
-    fmr f14, f0
-    fmr f15, f0
-    fmr f16, f0
-    fmr f17, f0
-    fmr f18, f0
-    fmr f19, f0
-    fmr f20, f0
-    fmr f21, f0
-    fmr f22, f0
-    fmr f23, f0
-    fmr f24, f0
-    fmr f25, f0
-    fmr f26, f0
-    fmr f27, f0
-    fmr f28, f0
-    fmr f29, f0
-    fmr f30, f0
-    fmr f31, f0
+    skip_ps_init:
+        lfd f0, ZeroF(r13)
+        fmr f1, f0
+        fmr f2, f0
+        fmr f3, f0
+        fmr f4, f0
+        fmr f5, f0
+        fmr f6, f0
+        fmr f7, f0
+        fmr f8, f0
+        fmr f9, f0
+        fmr f10, f0
+        fmr f11, f0
+        fmr f12, f0
+        fmr f13, f0
+        fmr f14, f0
+        fmr f15, f0
+        fmr f16, f0
+        fmr f17, f0
+        fmr f18, f0
+        fmr f19, f0
+        fmr f20, f0
+        fmr f21, f0
+        fmr f22, f0
+        fmr f23, f0
+        fmr f24, f0
+        fmr f25, f0
+        fmr f26, f0
+        fmr f27, f0
+        fmr f28, f0
+        fmr f29, f0
+        fmr f30, f0
+        fmr f31, f0
 
-    mtfsf 0xff, f0
-    blr
-    // clang-format on
+        mtfsf 0xff, f0
+        blr
+        // clang-format on
 }
 #endif
 
@@ -159,10 +157,6 @@ static void DisableWriteGatherPipe(void) {
     hid2 = PPCMfhid2();
     hid2 &= ~0x40000000;
     PPCMthid2(hid2);
-}
-
-u32 __OSGetHollywoodRev(void) {
-    return *(u32*)OSPhysicalToCached(0x3138);
 }
 
 void __OSGetIOSRev(OSIOSRev* rev) {
@@ -192,7 +186,7 @@ u32 OSGetConsoleType(void) {
         return 0x10000002;
     }
 
-    hwRev = __OSGetHollywoodRev();
+    hwRev = *(u32*)OSPhysicalToCached(0x3138);
 
     if (OS_DVD_DEVICE_CODE_ADDR & 0x8000) {
         switch (OS_DVD_DEVICE_CODE_ADDR & ~0x8000) {
@@ -235,10 +229,8 @@ u32 OSGetConsoleType(void) {
                 return 0x10000021;
             }
 
-        #if SDK_AUG2010
         case 0x300:
             return 0x100;
-        #endif
 
         default:
             break;
@@ -307,13 +299,13 @@ static void MemClear(void* base, u32 size) {
     DCFlushRange(lastBase, 0x40000);
 }
 
-static void ClearArena(void) {
-    if (!OSIsRestart()) {
+static void ClearArena(void) DONT_INLINE {
+    if (!(OSGetResetCode() >> 31)) {
         MemClear(OSGetArenaLo(), (u32)OSGetArenaHi() - (u32)OSGetArenaLo());
         return;
     }
 
-    if (__OSRebootParams.regionStart == NULL || !OSIsMEM1Region((void*)__OSRebootParams.regionStart)) {
+    if (__OSRebootParams.regionStart == NULL || !OS_MEM_IS_MEM1(__OSRebootParams.regionStart)) {
         MemClear(OSGetArenaLo(), (u32)OSGetArenaHi() - (u32)OSGetArenaLo());
         return;
     }
@@ -333,13 +325,13 @@ static void ClearArena(void) {
     }
 }
 
-static void ClearMEM2Arena(void) {
-    if (!OSIsRestart()) {
+static void ClearMEM2Arena(void) DONT_INLINE {
+    if (!(OSGetResetCode() >> 31)) {
         MemClear(OSGetMEM2ArenaLo(), (u32)OSGetMEM2ArenaHi() - (u32)OSGetMEM2ArenaLo());
         return;
     }
 
-    if (__OSRebootParams.regionStart == NULL || !OSIsMEM2Region((void*)__OSRebootParams.regionStart)) {
+    if (__OSRebootParams.regionStart == NULL || !OS_MEM_IS_MEM2(__OSRebootParams.regionStart)) {
         MemClear(OSGetMEM2ArenaLo(), (u32)OSGetMEM2ArenaHi() - (u32)OSGetMEM2ArenaLo());
         return;
     }
@@ -359,60 +351,44 @@ static void ClearMEM2Arena(void) {
     }
 }
 
-static void InquiryCallback(s32, DVDCommandBlock* block) {
-    switch (block->state) {
-    case 0:
-        OS_DVD_DEVICE_CODE_ADDR = (u16)(0x8000 | DriveInfo.deviceCode);
-        break;
-    default:
-        OS_DVD_DEVICE_CODE_ADDR = 1;
-        break;
-    }
+static asm void InquiryCallback(__REGISTER s32, __REGISTER DVDCommandBlock* block) {
+    nofralloc
+    lwz r0, 0xc(r4)
+    cmpwi r0, 0
+    beq iq_case0
+    b iq_default
+
+    iq_case0:
+        lis r4, DriveInfo@ha
+        lis r3, 0x8000
+        addi r4, r4, DriveInfo@l
+        lhz r0, 2(r4)
+        ori r0, r0, 0x8000
+        sth r0, 0x30e6(r3)
+        blr
+        
+    iq_default:
+        lis r3, 0x8000
+        li r0, 1
+        sth r0, 0x30e6(r3)
+        blr
 }
 
-static void CheckTargets(void) {
-    switch (*(u8*)OSPhysicalToCached(0x315C)) {
-    case 0x80:
-        break;
-    case 0x81:
-        OSReport("OS ERROR: boot program is not for RVL target. Please use correct boot program.\n");
-        OSPanic(__FILE__, 1160, "Failed to run app");
-        break;
-    default:
-        break;
-    }
-
-    switch (*(u8*)OSPhysicalToCached(0x315D)) {
-    case 0x80:
-        break;
-    case 0x81:
-        OSReport("OS ERROR: apploader[D].img is not for RVL target. Please use correct apploader[D].img.\n");
-        OSPanic(__FILE__, 1178, "Failed to run app");
-        break;
-    default:
-        break;
-    }
-}
-
-#ifdef SDK_AUG2010
-static void CheckFirmare(void) {
-    OSIOSRev iosRev;
+static void CheckFirmware(void) {
+    volatile OSIOSRev iosRev;
+    OSIOSRev* rev = (OSIOSRev*)&iosRev;
     u32 firmware;
     GXColor bg = {0x00, 0x00, 0xFF, 0x00};
     GXColor fg = {0xFF, 0xFF, 0xFF, 0x00};
 
-    __OSGetIOSRev(&iosRev);
-    firmware = iosRev.idLo << 0x10;
-    firmware |= iosRev.verMajor << 0x8;
-    firmware |= iosRev.verMinor;
-
-    if (iosRev.idLo != (*(u32*)0x80003188 >> 0x10) || (iosRev.idLo == (*(u32*)0x80003188 >> 0x10) && firmware < *(u32*)0x80003188)) {
+    __OSGetIOSRev(rev);
+    firmware = (*(u32*)OSPhysicalToUncached(0x3140)) & 0xFFFFFF;
+    if (rev->idLo != (*(u32*)0x80003188 >> 0x10) || (rev->idLo == (*(u32*)0x80003188 >> 0x10) && firmware < *(u32*)0x80003188)) {
         OSReport("OS ERROR: This firmware is an improper version for this SDK. Please use a correct Firmware.\n");
         OSFatal(fg, bg, "\n\nERROR #002\nAn error has occurred.\nPress the Eject Button, remove the\nGame Disc, and turn off the power to \nthe console. \nPlease read the Wii Operations Manual \nfor further instructions.\n");
         OSPanic(__FILE__, 1243, "Failed to run app");
     }
 }
-#endif
 
 static void ReportOSInfo(void) {
     u32 consoleType;
@@ -437,11 +413,9 @@ static void ReportOSInfo(void) {
         case 0x20:
             OSReport("Pre-production board 2-2\n");
             break;
-        #if SDK_AUG2010
         case 0x100:
             OSReport("RVA 1\n");
             break;
-        #endif
         default:
             OSReport("Retail %d\n", consoleType);
             break;
@@ -494,7 +468,7 @@ void OSInit(void) {
     void* bi2StartAddr;
     void* var_r31;
     void* arenaAddr = (void*)OSRoundUp32B(__ArenaLo);
-    u32 sp10 = 0x81730000;
+    void* arenaHi = (void*)0x81730000;
 
     if (AreWeInitialized == FALSE) {
         AreWeInitialized = TRUE;
@@ -533,29 +507,36 @@ void OSInit(void) {
 
         var_r31 = (void*)*(u32*)OSPhysicalToCached(0x310C);
         if (var_r31 == NULL) {
-            if (OSIsMEM1Region(arenaAddr)) {
-                var_r31 = !BootInfo->arenaLo ? arenaAddr : BootInfo->arenaLo;
-            
-                if (!BootInfo->arenaLo && (BI2DebugFlag && (*(BI2DebugFlag) < 2))) {
+            if (OS_MEM_IS_MEM1(arenaAddr)) {
+                var_r31 = (*(OSBootInfo* volatile*)&BootInfo)->arenaLo;
+                if (var_r31 == NULL) var_r31 = arenaAddr;
+                if (!(*(OSBootInfo* volatile*)&BootInfo)->arenaLo && (BI2DebugFlag && (*(BI2DebugFlag) < 2))) {
                     var_r31 = (void*)OSRoundUp32B(_stack_addr);
                 }
             } else {
                 var_r31 = (void*)0x80004000;
             }
         }
-
         OSSetMEM1ArenaLo(var_r31);
 
         var_r31 = (void*)*(u32*)OSPhysicalToCached(0x3110);
         if (var_r31 == NULL) {
-            var_r31 = !BootInfo->arenaHi ? (void*)sp10 : BootInfo->arenaHi;
+            if (BootInfo->arenaHi != NULL) goto hi_then;
+            asm {
+                b HI_JOIN
+            }
+            hi_then:
+                arenaHi = BootInfo->arenaHi;
+            asm {
+                HI_JOIN:
+            }
+            var_r31 = arenaHi;
         }
-
         OSSetMEM1ArenaHi(var_r31);
 
         var_r31 = (void*)*(u32*)OSPhysicalToCached(0x3124);
         if (var_r31 != 0) {
-            if (OSIsMEM2Region(arenaAddr)) {
+            if (OS_MEM_IS_MEM2(arenaAddr)) {
                 var_r31 = arenaAddr;
 
                 if ((BI2DebugFlag && (*(BI2DebugFlag) < 2))) {
@@ -605,14 +586,10 @@ void OSInit(void) {
             EnableMetroTRKInterrupts();
         }
 
-        #ifdef SDK_AUG2010
         if (!__OSInNandBoot && !__OSInReboot) {
-        #endif
             ClearArena();
             ClearMEM2Arena();
-        #ifdef SDK_AUG2010
         }
-        #endif
 
         OSEnableInterrupts();
         IPCCltInit();
@@ -625,16 +602,31 @@ void OSInit(void) {
             /* do nothing until SC is not busy */
             while (SCCheckStatus() == 1) {}
 
-            #ifdef SDK_AUG2010
             __OSInitNet();
-            #endif
         }
 
         if (!__OSInIPL) {
-            CheckTargets();
-            #ifdef SDK_AUG2010
-            CheckFirmare();
-            #endif
+            asm {
+                dc.l 0x3c608000
+                dc.l 0x8803315c
+                dc.l 0x2c000081
+                dc.l 0x4182000c
+                dc.l 0x40800028
+                dc.l 0x48000024
+            }
+            OSReport("OS ERROR: boot program is not for RVL target. Please use correct boot program.\n");
+            OSPanic(__FILE__, 1160, "Failed to run app");
+            asm {
+                dc.l 0x3c608000
+                dc.l 0x8803315d
+                dc.l 0x2c000081
+                dc.l 0x4182000c
+                dc.l 0x40800028
+                dc.l 0x48000024
+            }
+            OSReport("OS ERROR: apploader[D].img is not for RVL target. Please use correct apploader[D].img.\n");
+            OSPanic(__FILE__, 1178, "Failed to run app");
+            CheckFirmware();
             DVDInit();
 
             if (__OSIsGcam) {
@@ -644,20 +636,16 @@ void OSInit(void) {
                 DVDInquiryAsync(&DriveBlock, &DriveInfo, InquiryCallback);
             }
 
-            #ifdef SDK_AUG2010
             if (OSGetAppType() == 0x80 && !__OSInReboot) {
                 if (!__DVDCheckDevice()) {
                     OSReturnToMenu();
                 }
             }
-            #endif
         }
 
-        #ifdef SDK_AUG2010
         if (!__OSInIPL && !__OSInNandBoot) {
             __OSInitPlayTime();
         }
-        #endif
 
         if (!__OSInIPL && !__OSInNandBoot && !__OSInReboot) {
             __OSStartPlayRecord();
@@ -669,28 +657,6 @@ static u32 __OSExceptionLocations[] = {
     0x00000100, 0x00000200, 0x00000300, 0x00000400, 0x00000500, 0x00000600, 0x00000700, 0x00000800,
     0x00000900, 0x00000C00, 0x00000D00, 0x00000F00, 0x00001300, 0x00001400, 0x00001700,
 };
-
-#if DEBUG
-char * __OSExceptionNames[17] = {
-	"System reset",
-	"MachineCheck",
-	"DSI",
-	"ISI",
-	"External Int.",
-	"Alignment",
-	"Program",
-	"FP Unavailable",
-	"Decrementer",
-	"System call",
-	"Trace",
-	"Perf mon",
-	"IABR",
-	"SMI",
-	"Thermal Int.",
-    "Protection error",
-    "FP Exception",
-};
-#endif
 
 static void OSExceptionInit(void) {
     u8 exception;
@@ -717,9 +683,6 @@ static void OSExceptionInit(void) {
     destAddr = (void*)OSPhysicalToCached(OS_DBJUMPPOINT_ADDR);
     if (*(u32*)destAddr == 0) // Lomem should be zero cleared only once by BS2
     {
-        #ifdef SDK_SEP2006
-        DBPrintf("Installing OSDBIntegrator\n");
-        #endif
         memcpy(destAddr, (void*)__OSDBINTSTART, (u32)__OSDBINTEND - (u32)__OSDBINTSTART);
         DCFlushRangeNoSync(destAddr, (u32)__OSDBINTEND - (u32)__OSDBINTSTART);
         __sync();
@@ -729,14 +692,7 @@ static void OSExceptionInit(void) {
     // Copy the right vector into the table
     for (exception = 0; exception < OS_EXC_MAX; exception++) {
         if (BI2DebugFlag && (*BI2DebugFlag >= 2)) {
-            #ifdef SDK_SEP2006
-            if (__DBIsExceptionMarked(exception)) {
-                DBPrintf(">>> OSINIT: exception %d commandeered by TRK\n", exception);
-                continue;
-            }
-            #else
             continue;
-            #endif
         }
         
         // Modify the copy of code in text before transferring
@@ -744,12 +700,6 @@ static void OSExceptionInit(void) {
         *opCodeAddr = oldOpCode | exception;
         
         // Modify opcodes at __DBVECTOR if necessary
-        #ifdef SDK_SEP2006
-        if (__DBIsExceptionMarked(exception)) {
-            DBPrintf(">>> OSINIT: exception %d vectored to debugger\n", exception);
-            memcpy((void*)__DBVECTOR, (void*)__OSDBJUMPSTART, (u32)__OSDBJUMPEND - (u32)__OSDBJUMPSTART);
-        } else
-        #endif
         {
             // make sure the opcodes are still nop
             u32* ops = (u32*)__DBVECTOR;
@@ -778,35 +728,35 @@ static void OSExceptionInit(void) {
     // restore the old opcode, so that we can re-start an application without
     // downloading the text segments
     *opCodeAddr = oldOpCode;
-
-    #ifdef SDK_SEP2006
-    DBPrintf("Exceptions initialized...\n");
-    #endif
 }
 
 #ifdef __GEKKO__
 static asm void __OSDBIntegrator(void) {
     nofralloc
-entry __OSDBINTSTART
-    li      r5, OS_DBINTERFACE_ADDR
-    mflr    r3
-    stw     r3, DB_EXCEPTIONRET_OFFSET(r5)
-    lwz     r3, DB_EXCEPTIONDEST_OFFSET(r5)
-    oris    r3, r3, OS_CACHED_REGION_PREFIX
-    mtlr    r3
-    li      r3, 0x30 // MSR_IR | MSR_DR     // turn on memory addressing
-    mtmsr   r3
-    blr
-entry __OSDBINTEND
+
+    entry __OSDBINTSTART
+        li      r5, OS_DBINTERFACE_ADDR
+        mflr    r3
+        stw     r3, DB_EXCEPTIONRET_OFFSET(r5)
+        lwz     r3, DB_EXCEPTIONDEST_OFFSET(r5)
+        oris    r3, r3, OS_CACHED_REGION_PREFIX
+        mtlr    r3
+        li      r3, 0x30 // MSR_IR | MSR_DR     // turn on memory addressing
+        mtmsr   r3
+        blr
+
+    entry __OSDBINTEND
 }
 #endif
 
 #ifdef __GEKKO__
 static asm void __OSDBJump(void) {
     nofralloc
-entry __OSDBJUMPSTART
-    bla     OS_DBJUMPPOINT_ADDR
-entry __OSDBJUMPEND
+
+    entry __OSDBJUMPSTART
+        bla     OS_DBJUMPPOINT_ADDR
+
+    entry __OSDBJUMPEND
 }
 #endif
 
@@ -829,83 +779,83 @@ OSExceptionHandler __OSGetExceptionHandler(u8 exception) {
 static asm void OSExceptionVector(void) {
     nofralloc
 
-entry __OSEVStart
-    // Save r4 into SPRG0
-    mtsprg  0, r4
+    entry __OSEVStart
+        // Save r4 into SPRG0
+        mtsprg  0, r4
 
-    // Load current context physical address into r4
-    lwz     r4, OS_CURRENTCONTEXT_PADDR
+        // Load current context physical address into r4
+        lwz     r4, OS_CURRENTCONTEXT_PADDR
 
-    // Save r3 - r5 into the current context
-    stw     r3, OS_CONTEXT_R3(r4)
-    mfsprg  r3, 0
-    stw     r3, OS_CONTEXT_R4(r4)
-    stw     r5, OS_CONTEXT_R5(r4)
+        // Save r3 - r5 into the current context
+        stw     r3, OS_CONTEXT_R3(r4)
+        mfsprg  r3, 0
+        stw     r3, OS_CONTEXT_R4(r4)
+        stw     r5, OS_CONTEXT_R5(r4)
 
-    lhz     r3, OS_CONTEXT_STATE(r4)
-    ori     r3, r3, OS_CONTEXT_STATE_EXC
-    sth     r3, OS_CONTEXT_STATE(r4)
+        lhz     r3, OS_CONTEXT_STATE(r4)
+        ori     r3, r3, OS_CONTEXT_STATE_EXC
+        sth     r3, OS_CONTEXT_STATE(r4)
 
-    // Save misc registers
-    mfcr    r3
-    stw     r3, OS_CONTEXT_CR(r4)
-    mflr    r3
-    stw     r3, OS_CONTEXT_LR(r4)
-    mfctr   r3
-    stw     r3, OS_CONTEXT_CTR(r4)
-    mfxer   r3
-    stw     r3, OS_CONTEXT_XER(r4)
-    mfsrr0  r3
-    stw     r3, OS_CONTEXT_SRR0(r4)
-    mfsrr1  r3
-    stw     r3, OS_CONTEXT_SRR1(r4)
-    mr      r5, r3
+        // Save misc registers
+        mfcr    r3
+        stw     r3, OS_CONTEXT_CR(r4)
+        mflr    r3
+        stw     r3, OS_CONTEXT_LR(r4)
+        mfctr   r3
+        stw     r3, OS_CONTEXT_CTR(r4)
+        mfxer   r3
+        stw     r3, OS_CONTEXT_XER(r4)
+        mfsrr0  r3
+        stw     r3, OS_CONTEXT_SRR0(r4)
+        mfsrr1  r3
+        stw     r3, OS_CONTEXT_SRR1(r4)
+        mr      r5, r3
 
-entry __DBVECTOR
-    nop
+    entry __DBVECTOR
+        nop
 
-    // Set SRR1[IR|DR] to turn on address
-    // translation at the next RFI
-    mfmsr   r3
-    ori     r3, r3, 0x30
-    mtsrr1  r3
+        // Set SRR1[IR|DR] to turn on address
+        // translation at the next RFI
+        mfmsr   r3
+        ori     r3, r3, 0x30
+        mtsrr1  r3
 
-    // This lets us change the exception number based on the
-    // exception we're installing.
-entry __OSEVSetNumber
-    addi    r3, 0, 0x0000
+        // This lets us change the exception number based on the
+        // exception we're installing.
+    entry __OSEVSetNumber
+        addi    r3, 0, 0x0000
 
-    // Load current context virtual address into r4
-    lwz     r4, 0xD4
+        // Load current context virtual address into r4
+        lwz     r4, 0xD4
 
-    // Check non-recoverable interrupt
-    rlwinm. r5, r5, 0, MSR_RI_BIT, MSR_RI_BIT
-    bne     recoverable
-    addis   r5, 0,  OSDefaultExceptionHandler@ha
-    addi    r5, r5, OSDefaultExceptionHandler@l
-    mtsrr0  r5
-    rfi
-    // NOT REACHED HERE
+        // Check non-recoverable interrupt
+        rlwinm. r5, r5, 0, MSR_RI_BIT, MSR_RI_BIT
+        bne     recoverable
+        addis   r5, 0,  OSDefaultExceptionHandler@ha
+        addi    r5, r5, OSDefaultExceptionHandler@l
+        mtsrr0  r5
+        rfi
+        // NOT REACHED HERE
 
-recoverable:
-    // Locate exception handler.
-    rlwinm  r5, r3, 2, 22, 29               // r5 contains exception*4
-    lwz     r5, OS_EXCEPTIONTABLE_ADDR(r5)
-    mtsrr0  r5
+    recoverable:
+        // Locate exception handler.
+        rlwinm  r5, r3, 2, 22, 29               // r5 contains exception*4
+        lwz     r5, OS_EXCEPTIONTABLE_ADDR(r5)
+        mtsrr0  r5
 
-    // Final state
-    // r3 - exception number
-    // r4 - pointer to context
-    // r5 - garbage
-    // srr0 - exception handler
-    // srr1 - address translation enalbed, not yet recoverable
+        // Final state
+        // r3 - exception number
+        // r4 - pointer to context
+        // r5 - garbage
+        // srr0 - exception handler
+        // srr1 - address translation enalbed, not yet recoverable
 
-    rfi
-    // NOT REACHED HERE
-    // The handler will restore state
+        rfi
+        // NOT REACHED HERE
+        // The handler will restore state
 
-entry __OSEVEnd
-    nop
+    entry __OSEVEnd
+        nop
 }
 #endif
 
@@ -952,14 +902,15 @@ void OSRegisterVersion(const char* id) {
     OSReport("%s\n", id);
 }
 
-#if SDK_SEP2006
 static const char* AppGameNameForSysMenu = "HAEA";
 
 const char* OSGetAppGamename(void) {
-    const char* appNameSrc = (char*)OSPhysicalToCached(0x3180);
+    u8* appNameSrc = (u8*)OSPhysicalToCached(0x3194);
 
     if (__OSInIPL) {
-        appNameSrc = AppGameNameForSysMenu;
+        appNameSrc = (u8*)AppGameNameForSysMenu;
+    } else if ((s8)*appNameSrc < '0' || ((s8)*appNameSrc > '9' && (s8)*appNameSrc < 'A') || (s8)*appNameSrc > 'Z') {
+        appNameSrc = (u8*)OSPhysicalToCached(0x3180);
     }
 
     GameNameBuffer[0] = *appNameSrc++;
@@ -969,7 +920,6 @@ const char* OSGetAppGamename(void) {
     GameNameBuffer[4] = 0x00;
     return GameNameBuffer;
 }
-#endif
 
 u8 OSGetAppType(void) {
     if (__OSInIPL) {
@@ -978,3 +928,7 @@ u8 OSGetAppType(void) {
 
     return *((u8*)OSPhysicalToCached(0x3184)) & 0xFF;
 }
+
+DVDDriveInfo DriveInfo;
+DVDCommandBlock DriveBlock;
+OSExecParams __OSRebootParams;
