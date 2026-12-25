@@ -1430,7 +1430,7 @@ config.libs = [
             Object(NonMatching, "revolution/ax/DSPCode.c"),
             Object(NonMatching, "revolution/ax/AXProf.c"),
             Object(Matching, "revolution/axfx/AXFXReverbHi.c"),
-            Object(NonMatching, "revolution/axfx/AXFXReverbHiExp.c"),
+            Object(Matching, "revolution/axfx/AXFXReverbHiExp.c"),
             Object(NonMatching, "revolution/axfx/AXFXReverbStdExp.c"),
             Object(NonMatching, "revolution/axfx/AXFXReverbStdExpDpl2.c"),
             Object(Matching, "revolution/axfx/AXFXHooks.c"),

@@ -3,17 +3,17 @@
 #include <cstring>
 #include <cmath>
 
-static u32 __EarlySizeTable[8][3] = {
+u32 __EarlySizeTable[8][3] = {
     {157, 479, 829},   {317, 809, 1117},  {479, 941, 1487},   {641, 1259, 1949},
     {797, 1667, 2579}, {967, 1901, 2903}, {1123, 2179, 3413}, {1279, 2477, 3889}
 };
 
-static f32 __EarlyCoefTable[8][3] = {
+f32 __EarlyCoefTable[8][3] = {
     {0.4f, -1.0f, 0.3f}, {0.5f, -0.95f, 0.3f}, {0.6f, -0.9f, 0.3f}, {0.75f, -0.85f, 0.3f},
     {-0.9f, 0.8f, 0.3f}, {-1.0f, 0.7f, 0.3f},  {-1.0f, 0.7f, 0.3f}, {-1.0f, 0.7f, 0.3f}
 };
 
-static u32 __FilterSizeTable[7][8] = {
+u32 __FilterSizeTable[7][8] = {
     {1789, 1999, 2333, 433, 149, 47, 73, 67}, {149, 293, 449, 251, 103, 47, 73, 67},
     {947, 1361, 1531, 433, 137, 47, 73, 67},  {1279, 1531, 1973, 509, 149, 47, 73, 67},
     {1531, 1847, 2297, 563, 179, 47, 73, 67}, {1823, 2357, 2693, 571, 137, 47, 73, 67},
@@ -25,15 +25,12 @@ static void __FreeDelayLine(AXFX_REVERBHI_EXP* reverb);
 static void __BzeroDelayLines(AXFX_REVERBHI_EXP* reverb);
 static BOOL __InitParams(AXFX_REVERBHI_EXP* reverb);
 
-f32 dummy_0() {
-    return 32000.0f;
-}
-
 BOOL AXFXReverbHiExpInit(AXFX_REVERBHI_EXP* reverb) {
     u32 ch, i;
     BOOL result = TRUE;
     BOOL mask = OSDisableInterrupts();
 
+    (void)32000.0f;
     reverb->active = 1;
 
     if (reverb->preDelayTimeMax < 0.0f) {
@@ -153,9 +150,7 @@ void AXFXReverbHiExpCallback(AXFX_BUFFERUPDATE* bufferUpdate, AXFX_REVERBHI_EXP*
                        earlyLine[reverb->earlyPos[1]] * reverb->earlyCoef[1] +
                        earlyLine[reverb->earlyPos[2]] * reverb->earlyCoef[2];
 
-#if SDK_AUG2010
             earlyLine[reverb->earlyPos[2]] = data;
-#endif
 
             if (reverb->preDelayLength != 0) {
                 preDelayLine = reverb->preDelayLine[ch];
@@ -341,13 +336,10 @@ static void __FreeDelayLine(AXFX_REVERBHI_EXP* reverb) {
     }
 }
 
-f32 dummy_1() {
-    return -3.0f;
-}
-
 static BOOL __InitParams(AXFX_REVERBHI_EXP* reverb) {
     u32 ch, i;
 
+    (void)-3.0f;
     if (reverb->earlyMode >= 8)
         return FALSE;
 
