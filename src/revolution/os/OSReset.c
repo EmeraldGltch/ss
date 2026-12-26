@@ -62,7 +62,7 @@ extern BOOL __OSInNandBoot;
     } while(0);
 
 static OSShutdownFunctionQueue ShutdownFunctionQueue;
-static u32 bootThisDol = 0;
+u32 bootThisDol = 0;
 volatile BOOL __OSIsReturnToIdle = FALSE;
 
 // prototypes
@@ -74,10 +74,6 @@ void OSRegisterShutdownFunction(OSShutdownFunctionInfo* info) {
     ASSERTLINE(373, info->func);
 
     ENQUEUE_INFO_PRIO(info, &ShutdownFunctionQueue);
-}
-
-void OSUnregisterShutdownFunction(OSShutdownFunctionInfo* info) {
-    DEQUEUE_INFO(info, &ShutdownFunctionQueue);
 }
 
 int __OSCallShutdownFunctions(BOOL final, u32 event) {
@@ -97,7 +93,7 @@ int __OSCallShutdownFunctions(BOOL final, u32 event) {
     }
 
     err |= !__OSSyncSram();
-    return err ? FALSE : TRUE;
+    return err == 0;
 }
 
 void __OSShutdownDevices(u32 event) {
@@ -142,7 +138,7 @@ void __OSShutdownDevices(u32 event) {
     KillThreads();
 }
 
-u8 __OSGetDiscState(u8 last) {
+static inline u8 __OSGetDiscState(u8 last) {
     u32 flags;
 
     if (__DVDGetCoverStatus() != 2) {
@@ -160,7 +156,7 @@ static void KillThreads(void) {
     OSThread* thread;
     OSThread* next;
 
-    for (thread = __OSActiveThreadQueue.head; thread; thread = next) {
+    for (thread = OS_THREAD_QUEUE.head; thread; thread = next) {
         next = thread->linkActive.next;
         switch (thread->state) {
         case 1:
@@ -171,6 +167,25 @@ static void KillThreads(void) {
             continue;
         }
     }
+}
+
+void OSRebootSystem(void) {
+    OSStateFlags state;
+
+    __OSStopPlayRecord();
+    __OSUnRegisterStateEvent();
+    __DVDPrepareReset();
+    __OSReadStateFlags(&state);
+
+    state.lastDiscState = __OSGetDiscState(state.lastDiscState);
+    state.lastShutdown = 2;
+
+    __OSClearRTCFlags();
+    __OSWriteStateFlags(&state);
+
+    OSDisableScheduler();
+    __OSShutdownDevices(1);
+    __OSHotResetForError();
 }
 
 void OSShutdownSystem() {
@@ -237,7 +252,7 @@ void OSRestart(u32 resetCode) {
     __OSHotResetForError();
 }
 
-void __OSReturnToMenu(u8 menuMode) {
+static void __OSReturnToMenu(u8 menuMode) {
     OSStateFlags state;
     ESTicketView* var_r30 = NULL;
     int rc;
@@ -295,6 +310,11 @@ void OSReturnToMenu(void) {
     OSPanic(__FILE__, 895, "OSReturnToMenu(): Falied to boot system menu.\n");
 }
 
+void OSReturnToDataManager(void) {
+    __OSReturnToMenu(1);
+    OSPanic(__FILE__, 913, "OSReturnToDataManager(): Falied to boot system menu.\n");
+}
+
 void __OSReturnToMenuForError(void) {
     OSStateFlags state;
     __OSReadStateFlags(&state);
@@ -334,6 +354,17 @@ u32 OSGetResetCode() {
     return resetCode;
 }
 
+char OSReturnToSettingPathCalendar[] = "Calendar/Calendar_index.html";
+char OSReturnToSettingPathDisplay[] = "Display/Display_index.html";
+char OSReturnToSettingPathSound[] = "Sound/Sound_index.html";
+char OSReturnToSettingPathParental[] = "Parental_Control/Parental_Control_index.html";
+char OSReturnToSettingPathInternet[] = "Internet/Internet_index.html";
+char OSReturnToSettingPathWC24[] = "WiiConnect24/Wiiconnect24_index.html";
+char OSReturnToSettingPathUpdate[] = "Update/Update_index.html";
+char OSReturnToSettingInvalidMsg[] = "OSReturnToSetting(): You can't specify %d.  \n";
+
 void OSResetSystem(int, u32, int) {
     OSPanic(__FILE__, 1185, "OSResetSystem() is obsoleted. It doesn't work any longer.\n");
 }
+
+char OSSetBootDolObsoleteMsg[] = "OSSetBootDol() is obsoleted. It doesn't work any longer.\n";
