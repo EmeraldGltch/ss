@@ -68,7 +68,7 @@ extern u8 _stack_end[];
 extern u8 _stack_addr[];
 
 static OSThreadQueue RunQueue[32];
-static OSThread IdleThread;
+OSThread IdleThread; // This doesn't currently compile on its own, so making it non-static is a temporary fix
 static OSThread DefaultThread;
 static OSContext IdleContext;
 static volatile u32 RunQueueBits;
@@ -78,20 +78,19 @@ static volatile s32 Reschedule;
 #define ALIGN4(val) (((val) + 0x3) & ~0x3)
 #define ALIGN8(val) (((val) + 0x7) & ~0x7)
 
-// prototypes
 static void OSInitMutexQueue(OSMutexQueue* queue);
 static void __OSSwitchThread(OSThread* nextThread);
 static int __OSIsThreadActive(OSThread* thread);
 static void SetRun(OSThread* thread);
-static void UnsetRun(OSThread* thread);
-static OSThread* SetEffectivePriority(OSThread* thread, s32 priority);
+void UnsetRun(OSThread* thread);
+OSThread* SetEffectivePriority(OSThread* thread, s32 priority);
 static void UpdatePriority(OSThread* thread);
 static OSThread* SelectThread(int yield);
 static int CheckThreadQueue(OSThreadQueue* queue);
 static int IsMember(OSThreadQueue* queue, OSThread* thread);
 static void OSSetCurrentThread(OSThread* thread);
 
-static void DefaultSwitchThreadCallback(OSThread* from, OSThread* to) {}
+void DefaultSwitchThreadCallback(OSThread* from, OSThread* to) {}
 static OSSwitchThreadCallback SwitchThreadCallback = DefaultSwitchThreadCallback;
 
 OSSwitchThreadCallback OSSetSwitchThreadCallback(OSSwitchThreadCallback callback) {
@@ -141,9 +140,9 @@ void __OSThreadInit() {
     for (prio = 0; prio <= 31; prio++) {
         OSInitThreadQueue(&RunQueue[prio]);
     }
-    OSInitThreadQueue(&__OSActiveThreadQueue);
+    OSInitThreadQueue(&OS_THREAD_QUEUE);
 
-    ENQUEUE_THREAD(thread, &__OSActiveThreadQueue, linkActive);
+    ENQUEUE_THREAD(thread, &OS_THREAD_QUEUE, linkActive);
 
     OSClearContext(&IdleContext);
     Reschedule = 0;
@@ -174,7 +173,7 @@ static void __OSSwitchThread(OSThread* nextThread) {
     OSLoadContext(&nextThread->context);
 }
 
-BOOL OSIsThreadSuspended(OSThread* thread) {
+static BOOL OSIsThreadSuspended(OSThread* thread) {
     if (thread->suspend > 0) {
         return TRUE;
     }
@@ -192,7 +191,7 @@ static BOOL __OSIsThreadActive(OSThread* thread) {
         return FALSE;
     }
     
-    for (active = __OSActiveThreadQueue.head; active; active = active->linkActive.next) {
+    for (active = OS_THREAD_QUEUE.head; active; active = active->linkActive.next) {
         if (thread == active) {
             return TRUE;
         }
@@ -234,7 +233,7 @@ static void SetRun(OSThread* thread) {
     RunQueueHint = 1;
 }
 
-static void UnsetRun(OSThread* thread) {
+void UnsetRun(OSThread* thread) {
     OSThreadQueue* queue;
 
     ASSERTLINE(593, thread->state == OS_THREAD_STATE_READY);
@@ -247,7 +246,8 @@ static void UnsetRun(OSThread* thread) {
     DEQUEUE_THREAD(thread, queue, link);
 
     if (!queue->head) {
-        RunQueueBits &= ~(1 << (OS_PRIORITY_MAX - thread->priority));
+        u32 mask = 1 << (OS_PRIORITY_MAX - thread->priority);
+        RunQueueBits &= ~mask;
     }
     thread->queue = NULL;
 }
@@ -266,7 +266,7 @@ s32 __OSGetEffectivePriority(OSThread* thread) {
     return priority;
 }
 
-static OSThread* SetEffectivePriority(OSThread* thread, s32 priority) {
+OSThread* SetEffectivePriority(OSThread* thread, s32 priority) {
     ASSERTLINE(647, !IsSuspended(thread->suspend));
 
     switch(thread->state) {
@@ -410,7 +410,7 @@ int OSCreateThread(OSThread* thread, void* (*func)(void*), void* param, void* st
     ASSERTMSGLINE(910, ((priority >= OS_PRIORITY_MIN) && (priority <= OS_PRIORITY_MAX)), "OSCreateThread(): priority out of range (0 <= priority <= 31).");
 
     // why check this for an assert just to check it again right after?
-    if ((priority < OS_PRIORITY_MIN) || (priority > OS_PRIORITY_MAX)) {
+    if ((priority < OS_PRIORITY_MIN) || (OS_PRIORITY_MAX < priority)) {
         return 0;
     }
 
@@ -456,7 +456,7 @@ int OSCreateThread(OSThread* thread, void* (*func)(void*), void* param, void* st
 
     ASSERTMSG1LINE(964, __OSIsThreadActive(thread) == 0L, "OSCreateThread(): thread %p is still active.", thread);
 
-    ENQUEUE_THREAD(thread, &__OSActiveThreadQueue, linkActive);
+    ENQUEUE_THREAD(thread, &OS_THREAD_QUEUE, linkActive);
 
     OSRestoreInterrupts(enabled);
     return 1;
@@ -475,7 +475,7 @@ void OSExitThread(void* val) {
 
     OSClearContext(&currentThread->context);
     if (currentThread->attr & 1) {
-        DEQUEUE_THREAD(currentThread, &__OSActiveThreadQueue, linkActive);
+        DEQUEUE_THREAD(currentThread, &OS_THREAD_QUEUE, linkActive);
         currentThread->state = 0;
     } else {
         currentThread->state = 8;
@@ -525,7 +525,7 @@ void OSCancelThread(OSThread* thread) {
     }
     OSClearContext(&thread->context);
     if (thread->attr & 1) {
-        DEQUEUE_THREAD(thread, &__OSActiveThreadQueue, linkActive);
+        DEQUEUE_THREAD(thread, &OS_THREAD_QUEUE, linkActive);
         thread->state = 0;
     } else {
         thread->state = 8;
@@ -552,7 +552,7 @@ int OSJoinThread(OSThread* thread, void* val) {
         if (val) {
             *(s32*)val = (s32)thread->val;
         }
-        DEQUEUE_THREAD(thread, &__OSActiveThreadQueue, linkActive);
+        DEQUEUE_THREAD(thread, &OS_THREAD_QUEUE, linkActive);
         thread->state = 0;
         OSRestoreInterrupts(enabled);
         return 1;
@@ -568,7 +568,7 @@ void OSDetachThread(OSThread* thread) {
     
     thread->attr |= 1;
     if (thread->state == OS_THREAD_STATE_MORIBUND) {
-        DEQUEUE_THREAD(thread, &__OSActiveThreadQueue, linkActive);
+        DEQUEUE_THREAD(thread, &OS_THREAD_QUEUE, linkActive);
         thread->state = 0;
     }
     OSWakeupThread(&thread->queueJoin);
@@ -681,7 +681,7 @@ int OSSetThreadPriority(OSThread* thread, s32 priority) {
 
     ASSERTMSGLINE(1359, (priority >= OS_PRIORITY_MIN) && (priority <= OS_PRIORITY_MAX), "OSSetThreadPriority(): priority out of range (0 <= priority <= 31).");
 
-    if ((priority < OS_PRIORITY_MIN) || (priority > OS_PRIORITY_MAX)) {
+    if ((priority < OS_PRIORITY_MIN) || (OS_PRIORITY_MAX < priority)) {
         return 0;
     }
     enabled = OSDisableInterrupts();
@@ -702,7 +702,7 @@ s32 OSGetThreadPriority(OSThread* thread) {
     return thread->base;
 }
 
-OSThread* OSSetIdleFunction(OSIdleFunction idleFunction, void* param, void* stack, u32 stackSize) {
+static OSThread* OSSetIdleFunction(OSIdleFunction idleFunction, void* param, void* stack, u32 stackSize) {
     if (idleFunction) {
         if (IdleThread.state == 0) {
             OSCreateThread(&IdleThread, (void*)idleFunction, param, stack, stackSize, OS_PRIORITY_MAX, 1);
@@ -715,7 +715,7 @@ OSThread* OSSetIdleFunction(OSIdleFunction idleFunction, void* param, void* stac
     return NULL;
 }
 
-OSThread* OSGetIdleFunction(void) {
+static OSThread* OSGetIdleFunction(void) {
     if (IdleThread.state != 0) {
         return &IdleThread;
     }
@@ -763,7 +763,7 @@ static BOOL IsMember(OSThreadQueue* queue, OSThread* thread) {
         OSPanic(__FILE__, line, ""); \
     }
 
-s32 OSCheckActiveThreads(void) {
+static s32 OSCheckActiveThreads(void) {
     OSThread* thread;
     s32 prio;
     s32 cThread;
@@ -781,10 +781,10 @@ s32 OSCheckActiveThreads(void) {
         ASSERTREPORT(1529, CheckThreadQueue(&RunQueue[prio]));
     }
 
-    ASSERTREPORT(1534, __OSActiveThreadQueue.head == NULL || __OSActiveThreadQueue.head->linkActive.prev == NULL);
-    ASSERTREPORT(1536, __OSActiveThreadQueue.tail == NULL || __OSActiveThreadQueue.tail->linkActive.next == NULL);
+    ASSERTREPORT(1534, OS_THREAD_QUEUE.head == NULL || OS_THREAD_QUEUE.head->linkActive.prev == NULL);
+    ASSERTREPORT(1536, OS_THREAD_QUEUE.tail == NULL || OS_THREAD_QUEUE.tail->linkActive.next == NULL);
 
-    thread = __OSActiveThreadQueue.head;
+    thread = OS_THREAD_QUEUE.head;
     while (thread) {
         cThread++;
         ASSERTREPORT(1544, thread->linkActive.next == NULL || thread == thread->linkActive.next->linkActive.prev);
@@ -832,19 +832,19 @@ s32 OSCheckActiveThreads(void) {
     return cThread;
 }
 
-void OSClearStack(u8 val) {
+static void OSClearStack(u8 val) {
     __REGISTER u32 sp;
     __REGISTER u32* p;
     __REGISTER u32 pattern;
     
     pattern = (val << 24) | (val << 16) | (val << 8) | val;
     sp = OSGetStackPointer();
-    for (p = __OSCurrentThread->stackEnd + 1; (u32)p < sp; ++p) {
+    for (p = __OSCurrentThread->stackEnd + 1; p < (u32*)sp; ++p) {
         *p = pattern;
     }
 }
 
-void OSSetThreadSpecific(s32 index, void* ptr) {
+static void OSSetThreadSpecific(s32 index, void* ptr) {
     OSThread* thread;
 
     thread = __OSCurrentThread;
@@ -855,7 +855,7 @@ void OSSetThreadSpecific(s32 index, void* ptr) {
     }
 }
 
-void* OSGetThreadSpecific(s32 index) {
+static void* OSGetThreadSpecific(s32 index) {
     OSThread* thread;
 
     thread = __OSCurrentThread;
@@ -869,4 +869,4 @@ void* OSGetThreadSpecific(s32 index) {
 }
 
 extern u8 Debug_BBA_804516D0;
-u8 Debug_BBA_804516D0 ALIGN_DECL(8);
+static u8 Debug_BBA_804516D0 ALIGN_DECL(8);

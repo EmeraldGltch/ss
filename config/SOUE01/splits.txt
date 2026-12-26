@@ -3327,9 +3327,9 @@ revolution/os/OSSync.c:
 
 revolution/os/OSThread.c:
 	.text       start:0x803AC380 end:0x803ADAE8 align:16
-	.sdata      start:0x80574988 end:0x80574990
-	.sbss       start:0x80576048 end:0x80576058
-	.bss        start:0x805E6D78 end:0x805E7780
+	.sdata      start:0x80574988 end:0x8057498C
+	.sbss       start:0x80576048 end:0x80576054
+	.bss        start:0x805E6D78 end:0x805E7770
 
 revolution/os/OSTime.c:
 	.text       start:0x803ADAF0 end:0x803ADF1C align:16
