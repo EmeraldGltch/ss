@@ -1457,7 +1457,7 @@ config.libs = [
             Object(Matching, "revolution/os/OSSync.c"),
             Object(Matching, "revolution/os/OSThread.c"),
             Object(Matching, "revolution/os/OSTime.c"),
-            Object(NonMatching, "revolution/os/OSUtf.c"),
+            Object(Matching, "revolution/os/OSUtf.c"),
             Object(Matching, "revolution/os/OSIpc.c"),
             Object(NonMatching, "revolution/os/OSStateTM.c"),
             Object(NonMatching, "revolution/os/__start.c"),

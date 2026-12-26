@@ -51,7 +51,7 @@ char* OSUTF8to32(const char* utf8, u32* utf32) {
         }
     }
 
-    if (u >= 0xD800u && u <= 0xDFFFu) {
+    if (u >= 0xD800u && 0xDFFFu >= u) {
         return NULL;
     }
 
@@ -59,7 +59,7 @@ char* OSUTF8to32(const char* utf8, u32* utf32) {
     return (char*)utf8;
 }
 
-char* OSUTF32to8(u32 utf32, char* utf8) {
+static char* OSUTF32to8(u32 utf32, char* utf8) {
     int len;
 
     if (utf32 >= 0xD800u && utf32 <= 0xDFFFu) {
@@ -103,12 +103,12 @@ u16* OSUTF16to32(const u16* utf16, u32* utf32) {
         utf16++;
     }
 
-    if (w1 < 0xD800 || w1 > 0xDFFF) {
+    if (w1 < 0xD800 || 0xDFFF < w1) {
         u = w1;
     } else if (w1 <= 0xDBFF) {
         w2 = *utf16++;
 
-        if (w2 >= 0xDC00 && w2 <= 0xDFFF) {
+        if (w2 >= 0xDC00 && 0xDFFF >= w2) {
             u = ((w1 & 0x03FF) << 10) | (w2 & 0x03FF);
             u += 0x10000;
         } else {
@@ -122,7 +122,7 @@ u16* OSUTF16to32(const u16* utf16, u32* utf32) {
     return (u16*)utf16;
 }
 
-u16* OSUTF32to16(u32 utf32, u16* utf16) {
+static u16* OSUTF32to16(u32 utf32, u16* utf16) {
     u16 w1;
     u16 w2;
 
@@ -167,11 +167,11 @@ u8 OSUTF32toANSI(u32 utf32) {
         return 0;
     }
 
-    if (utf32 < 0x80 || utf32 > 0x9F) {
+    if (utf32 < 0x80 || 0x9F < utf32) {
         return utf32;
     }
 
-    if (utf32 >= 0x152 && utf32 <= 0x2122) {
+    if (utf32 >= 0x152 && 0x2122 >= utf32) {
         for (i = 0; i <= 31; i++) {
             if (utf32 == UcsAnsiTable[i]) {
                 return i + 0x80;
@@ -182,7 +182,7 @@ u8 OSUTF32toANSI(u32 utf32) {
     return 0;
 }
 
-u32 OSANSItoUTF32(u8 ansi) {
+static u32 OSANSItoUTF32(u8 ansi) {
     if (ansi >= 0x80 && ansi <= 0x9F) {
         return UcsAnsiTable[ansi - 0x80];
     }
@@ -6359,7 +6359,7 @@ static u16 SjisEA[256] = {
 	0x0000, 0x0000, 0x0000, 0x0000
 };
 
-u32 OSSJIStoUTF32(u16 sjis) {
+static u32 OSSJIStoUTF32(u16 sjis) {
     u16* table;
 
     table = UcsSjisTable[(sjis >> 8) & 0xFF];
