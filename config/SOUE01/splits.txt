@@ -3280,7 +3280,7 @@ revolution/os/OSFatal.c:
 	.text       start:0x803A73E0 end:0x803A8008 align:16
 	.sdata      start:0x80574978 end:0x8057497C
 	.sdata2     start:0x8057E6D8 end:0x8057E718
-	.bss        start:0x805E6A40 end:0x805E6D20
+	.bss        start:0x805E6A40 end:0x805E6D14
 
 revolution/os/OSFont.c:
 	.text       start:0x803A8010 end:0x803A8CF8 align:16

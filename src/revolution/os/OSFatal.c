@@ -15,7 +15,7 @@ static OSFatalParam FatalParam;
 static OSContext FatalContext;
 
 // prototypes
-static void Halt();
+void Halt();
 
 static void ScreenClear(void* xfb, u16 xfbW, u16 xfbH, GXColor yuv) {
     int i;
@@ -33,7 +33,7 @@ static void ScreenClear(void* xfb, u16 xfbW, u16 xfbH, GXColor yuv) {
     }
 }
 
-static void ScreenReport(void* xfb, u16 xfbW, u16 xfbH, GXColor yuv, s32 x, s32 y, s32 leading, const char* string) {
+void ScreenReport(void* xfb, u16 xfbW, u16 xfbH, GXColor yuv, s32 x, s32 y, s32 leading, const char* string) {
     u8* ptr;
     u32 width;
     u32 i;
@@ -100,7 +100,7 @@ loop_1:
     }
 }
 
-static void ConfigureVideo(u16 xfbW, u16 xfbH) {
+void ConfigureVideo(u16 xfbW, u16 xfbH) {
     GXRenderModeObj mode;
     mode.fbWidth = xfbW;
     mode.efbHeight = 480;
@@ -110,8 +110,8 @@ static void ConfigureVideo(u16 xfbW, u16 xfbH) {
     mode.viHeight = xfbH;
 
     switch (VIGetTvFormat()) {
-    case 2:
     case 0:
+    case 2:
         if (__VIRegs[54] & 1) {
             mode.viTVmode = 2;
             mode.viYOrigin = 0;
@@ -123,14 +123,11 @@ static void ConfigureVideo(u16 xfbW, u16 xfbH) {
         }
         break;
     case 5:
-        #ifdef SDK_AUG2010
         if (__VIRegs[54] & 1) {
             mode.viTVmode = 22;
             mode.viYOrigin = 0;
             mode.xFBmode = 0;
-        } else
-        #endif
-        {
+        } else {
             mode.viTVmode = 20;
             mode.viYOrigin = 0;
             mode.xFBmode = 1;
@@ -188,7 +185,7 @@ void OSFatal(GXColor fg, GXColor bg, const char* msg) {
     do {} while ((s32)(VIGetRetraceCount() - count) < 1);
 
     t = OSGetTime();
-    while (!__OSCallShutdownFunctions(FALSE, 0) && OSGetTime() - t < OSMillisecondsToTicks(1000)) {}
+    while (!__OSCallShutdownFunctions(FALSE, 0) && OSGetTime() - t < (u32)OSMillisecondsToTicks(1000)) {}
 
     OSDisableInterrupts();
     __OSCallShutdownFunctions(TRUE, 0);
@@ -208,12 +205,9 @@ void OSFatal(GXColor fg, GXColor bg, const char* msg) {
     GXAbortFrame();
     OSSetArenaLo((void*)0x81400000);
     
-    #ifdef SDK_AUG2010
     if (!bootInfo->FSTLocation) {
         OSSetArenaHi(*(void**)OSPhysicalToCached(0x3110));
-    } else
-    #endif
-    {
+    } else {
         OSSetArenaHi(bootInfo->FSTLocation);
     }
 
@@ -223,7 +217,7 @@ void OSFatal(GXColor fg, GXColor bg, const char* msg) {
     OSSwitchFiber((u32)&Halt, (u32)OSGetArenaHi());
 }
 
-static void Halt() {
+void Halt() {
     u32 count;
     OSFontHeader* fontData;
     void* xfb;
