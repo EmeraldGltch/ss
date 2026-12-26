@@ -1449,7 +1449,7 @@ config.libs = [
             Object(Matching, "revolution/os/OSInterrupt.c"),
             Object(Matching, "revolution/os/OSLink.c"),
             Object(Matching, "revolution/os/OSMessage.c"),
-            Object(NonMatching, "revolution/os/OSMemory.c"),
+            Object(Matching, "revolution/os/OSMemory.c"),
             Object(NonMatching, "revolution/os/OSMutex.c"),
             Object(NonMatching, "revolution/os/OSReboot.c"),
             Object(NonMatching, "revolution/os/OSReset.c"),

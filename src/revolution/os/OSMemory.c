@@ -4,7 +4,7 @@
 #define TRUNC(n, a) (((u32)(n)) & ~((a)-1))
 #define ROUND(n, a) (((u32)(n) + (a)-1) & ~((a)-1))
 
-static BOOL OnShutdown(BOOL final, u32 event);
+BOOL OnShutdown(BOOL final, u32 event);
 
 static OSShutdownFunctionInfo ShutdownFunctionInfo = {
     OnShutdown,
@@ -36,7 +36,8 @@ u32 OSGetConsoleSimulatedMem2Size(void) {
 static BOOL OnShutdown(BOOL final, u32 event) {
     if (final != FALSE) {
         MI_HW_REGS[8] = 0xFF;
-        __OSMaskInterrupts(OS_INTERRUPTMASK_MEM_0);
+        __OSMaskInterrupts(OS_INTERRUPTMASK_MEM_0 | OS_INTERRUPTMASK_MEM_1 | OS_INTERRUPTMASK_MEM_2 |
+                           OS_INTERRUPTMASK_MEM_3);
     }
     return TRUE;
 }
@@ -80,7 +81,7 @@ void OSProtectRange(u32 chan, void* addr, u32 nBytes, u32 control) {
 
     enabled = OSDisableInterrupts();
 
-    __OSMaskInterrupts(OS_INTERRUPTMASK(OS_INTR_MEM_0 + chan));
+    __OSMaskInterrupts(OS_INTERRUPTMASK_MEM_0 >> chan);
 
     MI_HW_REGS[0 + 2 * chan] = (u16)(start >> 10);
     MI_HW_REGS[1 + 2 * chan] = (u16)(end >> 10);
@@ -91,14 +92,14 @@ void OSProtectRange(u32 chan, void* addr, u32 nBytes, u32 control) {
     MI_HW_REGS[8] = reg;
 
     if (control != 3) {
-        __OSUnmaskInterrupts(OS_INTERRUPTMASK(OS_INTR_MEM_0 + chan));
+        __OSUnmaskInterrupts(OS_INTERRUPTMASK_MEM_0 >> chan);
     }
 
     OSRestoreInterrupts(enabled);
 }
 
 #ifdef __GEKKO__
-static asm void ConfigMEM1_24MB(void) {
+asm void ConfigMEM1_24MB(void) {
     nofralloc
     addi r7, r0, 0
 
@@ -193,7 +194,7 @@ static asm void ConfigMEM1_48MB(void) {
 #endif
 
 #ifdef __GEKKO__
-static asm void ConfigMEM2_52MB(void) {
+asm void ConfigMEM2_52MB(void) {
     nofralloc
 
     addi    r7, r0, 0
@@ -272,7 +273,7 @@ static asm void ConfigMEM2_52MB(void) {
 #endif
 
 #ifdef __GEKKO__
-static asm void ConfigMEM2_56MB(void) {
+asm void ConfigMEM2_56MB(void) {
     nofralloc
 
     addi    r7,r0, 0
@@ -351,7 +352,7 @@ static asm void ConfigMEM2_56MB(void) {
 #endif
 
 #ifdef __GEKKO__
-static asm void ConfigMEM2_64MB(void) {
+asm void ConfigMEM2_64MB(void) {
     nofralloc
 
     addi    r7,r0,0x0000
@@ -414,7 +415,7 @@ static asm void ConfigMEM2_64MB(void) {
 #endif
 
 #ifdef __GEKKO__
-static asm void ConfigMEM2_112MB(void) {
+asm void ConfigMEM2_112MB(void) {
     nofralloc
 
     addi    r7, r0, 0
@@ -492,7 +493,7 @@ static asm void ConfigMEM2_112MB(void) {
 #endif
 
 #ifdef __GEKKO__
-static asm void ConfigMEM2_128MB(void) {
+asm void ConfigMEM2_128MB(void) {
     nofralloc
 
     addi    r7, r0, 0
@@ -588,7 +589,7 @@ static asm void ConfigMEM_ES1_0(void) {
 #endif
 
 #ifdef __GEKKO__
-static asm void RealMode(__REGISTER u32 addr) {
+asm void RealMode(__REGISTER u32 addr) {
     nofralloc
     clrlwi addr, addr, 2
     mtsrr0 addr
