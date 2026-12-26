@@ -3267,7 +3267,7 @@ revolution/os/OSError.c:
 	.text       start:0x803A55A0 end:0x803A5B2C align:16
 	.data       start:0x805514B8 end:0x80551791
 	.sdata      start:0x80574960 end:0x80574966
-	.bss        start:0x805E69D0 end:0x805E6A20
+	.bss        start:0x805E69D0 end:0x805E6A14
 
 revolution/os/OSExec.c:
 	.text       start:0x803A5B30 end:0x803A73D8 align:16
