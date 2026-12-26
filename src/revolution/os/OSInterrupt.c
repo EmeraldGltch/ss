@@ -76,7 +76,6 @@ char* __OSPIErrors[8] = {
 };
 #endif
 
-// prototypes
 static void ExternalInterruptHandler(__REGISTER u8 exception, __REGISTER OSContext* context);
 extern void __RAS_OSDisableInterrupts_begin(void);
 extern void __RAS_OSDisableInterrupts_end(void);
@@ -297,28 +296,6 @@ static u32 SetInterruptMask(u32 mask, u32 current) {
         break;
     }
     return mask;
-}
-
-u32 OSGetInterruptMask(void) { 
-    return *(u32 *)OSPhysicalToCached(0x00C8);
-}
-
-u32 OSSetInterruptMask(u32 local) {
-    BOOL enabled;
-    u32 global;
-    u32 prev;
-    u32 mask;
-
-    enabled = OSDisableInterrupts();
-    global = *(u32 *)OSPhysicalToCached(0x00C4);
-    prev = *(u32 *)OSPhysicalToCached(0x00C8);
-    mask = (global | prev) ^ local;
-    *(u32 *)OSPhysicalToCached(0x00C8) = local;
-    while (mask) {
-        mask = SetInterruptMask(mask, global | local);
-    }
-    OSRestoreInterrupts(enabled);
-    return prev;
 }
 
 u32 __OSMaskInterrupts(u32 global) {
