@@ -30,6 +30,7 @@ static u32 RecordCheckSum(OSPlayRecord* record) {
 }
 
 void PlayRecordAlarmCallback(OSAlarm* alarm, OSContext* context) {
+    (void)PlayRecord.checkSum;
     PlayRecordCallback(NAND_RESULT_OK, NULL);
 }
 
@@ -229,7 +230,7 @@ void __OSStopPlayRecord(void) {
                 if (PlayRecordTerminated) {
                     break;
                 }
-                if ((OSGetTime() - start) > OSMillisecondsToTicks(500)) {
+                if ((OSGetTime() - start) > (u32)OSMillisecondsToTicks(500)) {
                     PlayRecordState = 8;
                     return;
                 }
