@@ -16,7 +16,7 @@ extern volatile u8 g_unk_800030E2 AT_ADDRESS(0x800030E2);
 
 DVDDiskID id;
 
-static volatile BOOL Prepared;
+static volatile BOOL OSPrepared;
 BOOL __OSInReboot;
 u32 __OSNextPartitionType = 0;
 
@@ -188,7 +188,7 @@ static void ReadDisc(void* addr, s32 length, s32 offset) {
 }
 
 static void Callback(s32, DVDCommandBlock*) {
-    Prepared = TRUE;
+    OSPrepared = TRUE;
 }
 
 static int IsStreamEnabled() {
@@ -603,14 +603,14 @@ void __OSBootDolSimple(u32 doloffset, u32 restartCode, void* regionStart, void* 
     DVDSetAutoInvalidation(TRUE);
     DVDResume();
 
-    Prepared = FALSE;
+    OSPrepared = FALSE;
 
     __DVDPrepareResetAsync(Callback);
     __OSMaskInterrupts(0xFFFFFFF0);
     __OSUnmaskInterrupts(0x10);
     OSEnableInterrupts();
 
-    while (Prepared != TRUE) {}
+    while (OSPrepared != TRUE) {}
 
     __OSLaunchNextFirmware();
 
