@@ -22,13 +22,39 @@ static int StmVdInUse = 0;
 
 static BOOL __OSGetResetButtonStateRaw(void);
 static s32 __OSStateEventHandler(s32, void *);
-static s32 __OSVIDimReplyHandler(s32, void *);
+s32 __OSVIDimReplyHandler(s32, void *);
 static void __OSDefaultResetCallback(void);
 static void __OSDefaultPowerCallback(void);
 static void __OSRegisterStateEvent(void);
 
 static int AccessVIDimRegs(void);
 static void LockUp(void);
+
+OSResetCallback OSSetResetCallback(OSResetCallback callback) {
+    BOOL enabled;
+    OSResetCallback prevCallback;
+
+    enabled = OSDisableInterrupts();
+    prevCallback = ResetCallback;
+
+    if (callback) {
+        ResetCallback = callback;
+    } else {
+        ResetCallback = __OSDefaultResetCallback;
+    }
+
+    if (!StmEhRegistered) {
+        __OSRegisterStateEvent();
+    }
+
+    OSRestoreInterrupts(enabled);
+
+    if (prevCallback == __OSDefaultResetCallback) {
+        return NULL;
+    } else {
+        return prevCallback;
+    }
+}
 
 OSPowerCallback OSSetPowerCallback(OSPowerCallback callback) {
     BOOL enabled;
@@ -57,7 +83,7 @@ OSPowerCallback OSSetPowerCallback(OSPowerCallback callback) {
 }
 
 // NONMATCHING - regswap
-BOOL OSGetResetButtonState(void) {
+static BOOL OSGetResetButtonState(void) {
     BOOL enabled = OSDisableInterrupts();
     int state = ResetDown;
 
@@ -70,7 +96,7 @@ BOOL OSGetResetButtonState(void) {
     return state;
 }
 
-BOOL OSGetResetSwitchState(void) {
+static BOOL OSGetResetSwitchState(void) {
     return OSGetResetButtonState();
 }
 
@@ -87,14 +113,12 @@ int __OSInitSTM(void) {
 
     StmImDesc = IOS_Open("/dev/stm/immediate", 0);
     if (StmImDesc < 0) {
-        OSReport("[OS] Note: STM is not included in the firmware.\n");
         StmReady = 0;
         return 0;
     }
 
     StmEhDesc = IOS_Open("/dev/stm/eventhook", 0);
     if (StmEhDesc < 0) {
-        OSReport("[OS] Note: STM is not included in the firmware.\n");
         StmReady = 0;
         return 0;
     }
@@ -105,7 +129,7 @@ int __OSInitSTM(void) {
 }
 
 // unknown function of origin
-void dummyStrings() {
+static void dummyStrings() {
     OSReport("Error: Failed to close STM immediate control driver. %d\n");
     OSReport("Error: Failed to close STM event hook driver. %d\n");
 }
@@ -175,7 +199,7 @@ int __OSSetVIForceDimming(BOOL isEnabled, u32 yShift, u32 xShift) {
     return var_r31;
 }
 
-s32 __OSSetIdleLEDMode(u32 led_mode) {
+static s32 __OSSetIdleLEDMode(u32 led_mode) {
     s32 ret;
 
     if (StmReady == 0) {
@@ -249,7 +273,7 @@ void __OSDefaultPowerCallback(void) {
 }
 
 // unknown origin function
-void dummyStrings2() {
+static void dummyStrings2() {
     OSReport("Error: The firmware doesn't support hot reset feature.\n");
 }
 
