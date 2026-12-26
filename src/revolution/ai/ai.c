@@ -104,6 +104,10 @@ void AIInit(u8* stack) {
 
         AISetDSPSampleRate(AI_SAMPLERATE_32KHZ);
 
+#if DEBUG
+        OSReport("AIInit(): DSP is 32KHz\n");
+#endif
+
         __AID_Callback = NULL;
         __CallbackStack = stack;
 
@@ -172,6 +176,10 @@ void __AI_SRC_INIT(void) {
     Init_Cnt = 0;
     temp = 0;
 
+#if DEBUG
+    __AIprofile.t_start = OSGetTime();
+#endif
+
     while (!done) {
         OLD_SET_REG_FIELD(0, __AIRegs[0], 1, 5, 1);
         OLD_SET_REG_FIELD(0, __AIRegs[0], 1, 1, 0);
@@ -205,4 +213,8 @@ void __AI_SRC_INIT(void) {
     }
     while (rising_48khz + temp > OSGetTime()) {
     }
+
+#if DEBUG
+    __AIprofile.t_end = OSGetTime();
+#endif
 }

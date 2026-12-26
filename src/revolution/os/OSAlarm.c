@@ -225,6 +225,7 @@ void OSSetAlarmUserData(OSAlarm* alarm, void* userData) {
     OSReport("OSSetAlarmUserData");
     OSReport("NULL pointer is detected at %s");
     #endif
+    
     alarm->userData = userData;
 }
 
@@ -232,6 +233,7 @@ void* OSGetAlarmUserData(const OSAlarm* alarm) {
     #if DEBUG
     OSReport("OSGetAlarmUserData");
     #endif
+
     return alarm->userData;
 }
 

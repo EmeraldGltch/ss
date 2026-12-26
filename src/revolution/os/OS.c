@@ -658,6 +658,28 @@ static u32 __OSExceptionLocations[] = {
     0x00000900, 0x00000C00, 0x00000D00, 0x00000F00, 0x00001300, 0x00001400, 0x00001700,
 };
 
+#if DEBUG
+char * __OSExceptionNames[17] = {
+	"System reset",
+	"MachineCheck",
+	"DSI",
+	"ISI",
+	"External Int.",
+	"Alignment",
+	"Program",
+	"FP Unavailable",
+	"Decrementer",
+	"System call",
+	"Trace",
+	"Perf mon",
+	"IABR",
+	"SMI",
+	"Thermal Int.",
+    "Protection error",
+    "FP Exception",
+};
+#endif
+
 static void OSExceptionInit(void) {
     u8 exception;
     void* destAddr;
