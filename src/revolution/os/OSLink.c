@@ -117,18 +117,16 @@ void OSNotifyLink(OSModuleInfo* module) {}
 
 void OSNotifyUnlink(OSModuleInfo* module) {}
 
-#if SDK_AUG2010
 void OSNotifyPreLink(OSModuleHeader* newModule, OSModuleHeader* module) {}
 
 void OSNotifyPostLink(OSModuleHeader* newModule, OSModuleHeader* module) {}
-#endif
 #pragma dont_inline reset
 
 void OSSetStringTable(void* stringTable) {
     __OSStringTable = stringTable;
 }
 
-static BOOL Relocate(OSModuleHeader* newModule, OSModuleHeader* module) {
+BOOL Relocate(OSModuleHeader* newModule, OSModuleHeader* module) {
     OSModuleID idNew;
     OSImportInfo* imp;
     OSRel* rel;
@@ -149,9 +147,7 @@ static BOOL Relocate(OSModuleHeader* newModule, OSModuleHeader* module) {
     return FALSE;
 
 Found:
-    #if SDK_AUG2010
     OSNotifyPreLink(newModule, module);
-    #endif
 
     siFlush = 0;
     for (rel = (OSRel*)imp->offset; rel->type != R_DOLPHIN_END; rel++) {
@@ -230,13 +226,11 @@ Found:
         ICInvalidateRange((void*)offset, siFlush->size);
     }
 
-    #if SDK_AUG2010
     OSNotifyPostLink(newModule, module);
-    #endif
     return TRUE;
 }
 
-static BOOL Link(OSModuleInfo* newModule, void* bss, BOOL fixed) {
+BOOL Link(OSModuleInfo* newModule, void* bss, BOOL fixed) {
     u32 i;
     OSSectionInfo* si;
     OSModuleHeader* moduleHeader;
@@ -342,7 +336,7 @@ BOOL OSLinkFixed(OSModuleInfo* newModule, void* bss) {
     return Link(newModule, bss, TRUE);
 }
 
-static BOOL Undo(OSModuleHeader* newModule, OSModuleHeader* module) {
+BOOL Undo(OSModuleHeader* newModule, OSModuleHeader* module) {
     OSModuleID idNew;
     OSImportInfo* imp;
     OSRel* rel;
@@ -367,9 +361,7 @@ static BOOL Undo(OSModuleHeader* newModule, OSModuleHeader* module) {
     return FALSE;
 
 Found:
-    #if SDK_AUG2010
     OSNotifyPreLink(newModule, module);
-    #endif
 
     siFlush = 0;
     for (rel = (OSRel*)imp->offset; rel->type != R_DOLPHIN_END; rel++) {
@@ -438,9 +430,7 @@ Found:
         ICInvalidateRange((void*)offset, siFlush->size);
     }
 
-    #if SDK_AUG2010
     OSNotifyPostLink(newModule, module);
-    #endif
     return TRUE;
 }
 
