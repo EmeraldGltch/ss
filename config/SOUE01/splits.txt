@@ -3351,8 +3351,8 @@ revolution/os/OSStateTM.c:
 	.bss        start:0x805E7780 end:0x805E7840
 
 revolution/os/__start.c:
-	.init       start:0x80004000 end:0x80004360
-	.sbss       start:0x80576080 end:0x80576088
+	.init       start:0x80004000 end:0x8000435C
+	.sbss       start:0x80576080 end:0x80576081
 
 revolution/os/OSPlayRecord.c:
 	.text       start:0x803AE8C0 end:0x803AEFDC align:16

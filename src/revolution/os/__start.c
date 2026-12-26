@@ -12,26 +12,26 @@ extern void __init_user(void);
 extern void InitMetroTRK_BBA(void);
 extern void DBInit();
 
-__declspec(section ".init") extern void __check_pad3(void);
-__declspec(section ".init") extern void __set_debug_bba(void);
-__declspec(section ".init") extern u8 __get_debug_bba(void);
+__declspec(section ".init") static void __check_pad3(void);
+__declspec(section ".init") static void __set_debug_bba(void);
+__declspec(section ".init") static u8 __get_debug_bba(void);
 __declspec(section ".init") extern void __start(void);
 __declspec(section ".init") extern void __init_registers(void);
 __declspec(section ".init") extern void __init_data(void);
 __declspec(section ".init") extern void __init_hardware(void);
 __declspec(section ".init") extern void __flush_cache(void* addr, u32 size);
 
-extern u8 Debug_BBA;
+static u8 Debug_BBA;
 
-__declspec(section ".init") void __check_pad3(void) {
+__declspec(section ".init") static void __check_pad3(void) {
     if ((*(u16*)0x800030E4 & 0xEEF) == 0xEEF) {
         OSResetSystem(0, 0, 0);
     }
 }
 
-__declspec(section ".init") void __set_debug_bba(void) { Debug_BBA = 1; }
+__declspec(section ".init") static void __set_debug_bba(void) { Debug_BBA = 1; }
 
-__declspec(section ".init") u8 __get_debug_bba(void) { return Debug_BBA; }
+__declspec(section ".init") static u8 __get_debug_bba(void) { return Debug_BBA; }
 
 __declspec(section ".init") __declspec(weak) asm void __start(void) {
 #ifdef __MWERKS__ // clang-format off
@@ -39,6 +39,7 @@ __declspec(section ".init") __declspec(weak) asm void __start(void) {
 
     // Setup hardware
     bl __init_registers
+    bl __init_data
     bl __init_hardware
 
     // Create first stack frame
@@ -49,9 +50,6 @@ __declspec(section ".init") __declspec(weak) asm void __start(void) {
     stw r0, 4(r1)
     // Back chain (-1 to signify first frame)
     stw r0, 0(r1)
-
-    // Setup ROM/BSS
-    bl __init_data
 
     // Clear debugger exception mask
     li r0, 0
@@ -250,7 +248,6 @@ _no_args:
      */
 _init_os:
     // Initialize the OS and its debug monitor
-    bl DBInit
     bl OSInit
 
     // Load DVD device code address
@@ -291,6 +288,33 @@ _after_init_metro_trk_bba:
 #endif // clang-format on
 }
 
+__declspec(section ".init") static asm void __my_flush_cache(__REGISTER void* addr, __REGISTER u32 size) {
+#ifdef __MWERKS__
+    nofralloc
+
+    cmplwi size, 0
+    blelr
+    clrlwi r5, addr, 27
+    add size, size, r5
+    addi size, size, 31
+    srwi size, size, 5
+    mtctr size
+
+@1
+    dcbf r0, addr
+    addi addr, addr, 32
+    bdnz @1
+
+    mfspr r6, HID0
+    ori r7, r6, 8
+    mtspr HID0, r7
+    isync
+    sync
+    mtspr HID0, r6
+    blr
+#endif
+}
+
 static inline void __copy_rom_section(void* dst, const void* src, size_t size) {
     if (size == 0 || dst == src) {
         return;
@@ -306,6 +330,7 @@ static inline void __init_bss_section(void* dst, size_t size) {
     }
 
     memset(dst, 0, size);
+    __my_flush_cache(dst, size);
 }
 
 __declspec(section ".init") static asm void __init_registers(void) {

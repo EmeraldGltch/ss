@@ -1460,7 +1460,7 @@ config.libs = [
             Object(Matching, "revolution/os/OSUtf.c"),
             Object(Matching, "revolution/os/OSIpc.c"),
             Object(Matching, "revolution/os/OSStateTM.c"),
-            Object(NonMatching, "revolution/os/__start.c"),
+            Object(Matching, "revolution/os/__start.c"),
             Object(NonMatching, "revolution/os/OSPlayRecord.c"),
             Object(NonMatching, "revolution/os/OSStateFlags.c"),
             Object(NonMatching, "revolution/os/OSNet.c"),
