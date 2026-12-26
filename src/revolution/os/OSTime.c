@@ -12,7 +12,6 @@ static int LeapYearDays[MONTH_MAX] = {0,   31,  60,  91,  121, 152,
 
 #ifdef __GEKKO__
 asm OSTime OSGetTime(void) {
-jump:
     nofralloc
 
     mftbu r3
@@ -21,7 +20,7 @@ jump:
     // Check for possible carry from TBL to TBU
     mftbu r5
     cmpw r3, r5
-    bne jump
+    bne OSGetTime
 
     blr
 }
@@ -33,7 +32,7 @@ asm OSTick OSGetTick(void){
     blr
 }
 
-asm static void __SetTime(OSTime time) {
+static asm void __SetTime(OSTime time) {
     nofralloc
     li r5, 0
     mttbl r5
@@ -43,7 +42,7 @@ asm static void __SetTime(OSTime time) {
 }
 #endif
 
-void __OSSetTime(OSTime time) {
+static void __OSSetTime(OSTime time) {
     BOOL enabled;
     OSTime * timeAdjustAddr;
 
@@ -81,7 +80,7 @@ OSTime __OSTimeToSystemTime(OSTime time) {
 }
 
 #ifdef __GEKKO__
-asm void __OSSetTick(__REGISTER OSTick newTicks) {
+static asm void __OSSetTick(__REGISTER OSTick newTicks) {
     nofralloc
     mttbl newTicks
     blr
@@ -145,7 +144,7 @@ void OSTicksToCalendarTime(OSTime ticks, OSCalendarTime* td) {
         ASSERTLINE(362, 0 <= d);
     }
 
-    td->usec = OS_TICKS_TO_USEC(d) % USEC_MAX;
+    td->usec = OS_TICKS_TO_USEC(d) % MSEC_MAX;
     td->msec = OS_TICKS_TO_MSEC(d) % MSEC_MAX;
 
     ASSERTLINE(366, 0 <= td->usec);
@@ -170,7 +169,7 @@ void OSTicksToCalendarTime(OSTime ticks, OSCalendarTime* td) {
     td->sec = secs % 60;
 }
 
-OSTime OSCalendarTimeToTicks(OSCalendarTime* td) {
+static OSTime OSCalendarTimeToTicks(OSCalendarTime* td) {
     OSTime secs;
     int ov_mon;
     int mon;
