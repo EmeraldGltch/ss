@@ -24,6 +24,27 @@ asm void PPCMtmsr(__REGISTER u32 newMSR) {
     blr
 }
 
+static asm u32 PPCOrMsr(__REGISTER u32 value) {
+    nofralloc
+    mfmsr r4
+    or value, r4, value
+    blr
+}
+
+static asm u32 PPCAndMsr(__REGISTER u32 value) {
+    nofralloc
+    mfmsr r4
+    and value, r4, value
+    blr
+}
+
+static asm u32 PPCAndCMsr(__REGISTER u32 value) {
+    nofralloc
+    mfmsr r4
+    andc value, r4, value
+    blr
+}
+
 asm u32 PPCMfhid0() {
     nofralloc
     mfspr r3, HID0
@@ -33,6 +54,12 @@ asm u32 PPCMfhid0() {
 asm void PPCMthid0(__REGISTER u32 newHID0) {
     nofralloc
     mtspr HID0, newHID0
+    blr
+}
+
+static asm u32 PPCMfhid1() {
+    nofralloc
+    mfspr r3, HID1
     blr
 }
 
@@ -54,9 +81,32 @@ DECL_WEAK asm void PPCMtdec(__REGISTER u32 newDec) {
     blr
 }
 
+static asm u32 PPCMfdec() {
+    nofralloc
+    mfdec r3
+    blr
+}
+
 asm void PPCSync() {
     nofralloc
     sc
+    blr
+}
+
+static asm void PPCEieio() {
+    nofralloc
+    mfmsr r5
+    rlwinm r6, r5, 0, 17, 15
+    mtmsr r6
+    mfspr r3, HID0
+    ori r4, r3, 0x8
+    mtspr HID0, r4
+    isync
+    eieio
+    isync
+    mtspr HID0, r3
+    mtmsr r5
+    isync
     blr
 }
 
@@ -70,9 +120,21 @@ loop:
     b loop
 }
 
+static asm u32 PPCMfmmcr0() {
+    nofralloc
+    mfspr r3, MMCR0
+    blr
+}
+
 asm void PPCMtmmcr0(__REGISTER u32 newMmcr0) {
     nofralloc
     mtspr MMCR0, newMmcr0
+    blr
+}
+
+static asm u32 PPCMfmmcr1() {
+    nofralloc
+    mfspr r3, MMCR1
     blr
 }
 
@@ -82,9 +144,21 @@ asm void PPCMtmmcr1(__REGISTER u32 newMmcr1) {
     blr
 }
 
+static asm u32 PPCMfpmc1() {
+    nofralloc
+    mfspr r3, PMC1
+    blr
+}
+
 asm void PPCMtpmc1(__REGISTER u32 newPmc1) {
     nofralloc
     mtspr PMC1, newPmc1
+    blr
+}
+
+static asm u32 PPCMfpmc2() {
+    nofralloc
+    mfspr r3, PMC2
     blr
 }
 
@@ -94,15 +168,39 @@ asm void PPCMtpmc2(__REGISTER u32 newPmc2) {
     blr
 }
 
+static asm u32 PPCMfpmc3() {
+    nofralloc
+    mfspr r3, PMC3
+    blr
+}
+
 asm void PPCMtpmc3(__REGISTER u32 newPmc3) {
     nofralloc
     mtspr PMC3, newPmc3
     blr
 }
 
+static asm u32 PPCMfpmc4() {
+    nofralloc
+    mfspr r3, PMC4
+    blr
+}
+
 asm void PPCMtpmc4(__REGISTER u32 newPmc4) {
     nofralloc
     mtspr PMC4, newPmc4
+    blr
+}
+
+static asm u32 PPCMfsia() {
+    nofralloc
+    mfspr r3, SIA
+    blr
+}
+
+static asm void PPCMtsia(__REGISTER u32 newSia) {
+    nofralloc
+    mtspr SIA, newSia
     blr
 }
 
@@ -154,8 +252,48 @@ asm void PPCMtwpar(__REGISTER u32 newwpar) {
     blr
 }
 
+static asm u32 PPCMfdmaU() {
+    nofralloc
+    mfspr r3, DMA_U
+    blr
+}
+
+static asm u32 PPCMfdmaL() {
+    nofralloc
+    mfspr r3, DMA_L
+    blr
+}
+
+static asm void PPCMtdmaU(__REGISTER u32 newdmau) {
+    nofralloc
+    mtspr DMA_U, newdmau
+    blr
+}
+
+static asm void PPCMtdmaL(__REGISTER u32 newdmal) {
+    nofralloc
+    mtspr DMA_L, newdmal
+    blr
+}
+
+static asm u32 PPCMfpvr() {
+    nofralloc
+    mfspr r3, PVR
+    blr
+}
+
+static void PPCEnableSpeculation(void) {
+    PPCMthid0(PPCMfhid0() & ~HID0_SPD);
+}
+
 void PPCDisableSpeculation(void) {
     PPCMthid0(PPCMfhid0() | HID0_SPD);
+}
+
+static asm void PPCSetFpIEEEMode() {
+	nofralloc
+	mtfsb0 29
+	blr
 }
 
 asm void PPCSetFpNonIEEEMode() {

@@ -257,6 +257,18 @@ int __OSReadROM(void * buffer, s32 length, s32 offset) {
     return !err;
 }
 
+static void __OSReadROMCallback(s32 chan) {
+    void (*callback)();
+
+    EXIDeselect(chan);
+    EXIUnlock(chan);
+    callback = Scb.callback;
+    if (callback) {
+        Scb.callback = NULL;
+        callback();
+    }
+}
+
 static int __OSReadROMAsync(void* buffer, s32 length, s32 offset, void (*callback)()) {
     int err;
     u32 cmd;

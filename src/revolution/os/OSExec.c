@@ -207,6 +207,11 @@ void __OSGetExecParams(OSExecParams* params) {
     }
 }
 
+static void __OSSetExecParams(const OSExecParams* params, OSExecParams* addr) {
+    memcpy(addr, params, sizeof(OSExecParams));
+    OS_DOL_EXEC_PARAMS = addr;
+}
+
 static void StopStreaming() {
     DVDCommandBlock block;
 
@@ -291,6 +296,14 @@ static void* LoadDol(const OSExecParams* params, AppLoaderCallback getInterface)
     }
 
     return appGetEntry();
+}
+
+static BOOL IsNewApploader(AppLoaderStruct* header) {
+    if (strncmp(header->date, "2004/02/01", 10) > 0) {
+        return TRUE;
+    } else {
+        return FALSE;
+    }
 }
 
 static volatile u32 DVDLowIntType;
@@ -733,6 +746,18 @@ static void ExecCommon(const char* dolfile, const char** argv) {
     }
 
     __OSBootDol(doloff, 0xC0000000, argv);
+}
+
+static void OSExecv(const char* dolfile, const char** argv) {
+    ASSERTMSGLINE(0, dolfile != 0, "OSExecv(): null pointer was specified for the dol file name.");
+    ASSERTMSGLINE(0, argv != 0, "OSExecv(): null pointer was specified for argv.");
+
+    OSDisableScheduler();
+    __OSShutdownDevices(FALSE);
+    OSEnableScheduler();
+    OSSetArenaLo((void*)0x81280000);
+    OSSetArenaHi((void*)0x812F0000);
+    ExecCommon(dolfile, argv);
 }
 
 void OSExecl(const char* dolfile, const char* arg0, ...) {

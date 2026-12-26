@@ -159,6 +159,10 @@ static void DisableWriteGatherPipe(void) {
     PPCMthid2(hid2);
 }
 
+static u32 __OSGetHollywoodRev(void) {
+    return *(u32*)OSPhysicalToCached(0x3138);
+}
+
 void __OSGetIOSRev(OSIOSRev* rev) {
     u32 iosVer, iosBuild;
     iosVer = *(u32*)OSPhysicalToUncached(0x3140);

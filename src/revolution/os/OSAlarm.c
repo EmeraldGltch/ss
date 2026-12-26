@@ -98,6 +98,17 @@ void OSSetAlarm(OSAlarm* alarm, OSTime tick, OSAlarmHandler handler) {
     OSRestoreInterrupts(enabled);
 }
 
+static void OSSetAbsAlarm(OSAlarm* alarm, OSTime time, OSAlarmHandler handler) {
+    BOOL enabled;
+
+    ASSERTMSGLINE(343, handler, "OSSetAbsAlarm(): null handler was specified.");
+    enabled = OSDisableInterrupts();
+    alarm->period = 0;
+    InsertAlarm(alarm, __OSTimeToSystemTime(time), handler);
+    ASSERTLINE(350, OSCheckAlarmQueue());
+    OSRestoreInterrupts(enabled);
+}
+
 void OSSetPeriodicAlarm(OSAlarm* alarm, OSTime start, OSTime period, OSAlarmHandler handler) {
     BOOL enabled;
     ASSERTMSGLINE(413, period > 0, "OSSetPeriodicAlarm(): period was less than zero.");
@@ -200,6 +211,38 @@ static asm void DecrementerExceptionHandler(__REGISTER u8 exception,
     b DecrementerExceptionCallback
 }
 #endif
+
+static void OSSetAlarmTag(OSAlarm* alarm, u32 tag) {
+    alarm->tag = tag;
+}
+
+static void OSCancelAlarms(u32 tag) {
+    BOOL enabled;
+    OSAlarm* alarm;
+    OSAlarm* next;
+
+    ASSERTMSGLINE(569, tag != 0, "OSCancelAlarms(): invalid tag. (this tag is used by the operating system.)");
+
+    if (tag != 0) {
+        enabled = OSDisableInterrupts();
+        ASSERTLINE(575, OSCheckAlarmQueue());
+
+        alarm = AlarmQueue.head;
+        next = (alarm) ? alarm->next : NULL;
+
+        while (alarm != 0) {
+            if (alarm->tag == tag) {
+                OSCancelAlarm(alarm);
+            }
+
+            alarm = next;
+            next = (alarm) ? alarm->next : NULL;
+        }
+
+        ASSERTLINE(585, OSCheckAlarmQueue());
+        OSRestoreInterrupts(enabled);
+    }
+}
 
 BOOL OnReset(BOOL final, u32 event) {
     OSAlarm* alarm;

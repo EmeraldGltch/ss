@@ -606,3 +606,117 @@ char* OSGetFontTexel(const char* string, void* image, s32 pos, s32 stride, u32* 
 
     return (char*)string;
 }
+
+static int OSInitFont(OSFontHeader* fontData) {
+    u16 encode;
+    u32 size;
+    void* tmp;
+    u8* img;
+
+    ASSERTLINE(919, (u32) fontData % 32 == 0);
+
+    encode = OSGetFontEncode();
+    switch (encode) {
+    case 0:
+        tmp = (void*)((u8*)fontData + 0x1D120);
+        FontDataAnsi = fontData;
+        size = ReadFont(tmp, 0, FontDataAnsi);
+        if (size == 0) {
+            return 0;
+        }
+
+        img = (u8*)FontDataAnsi + FontDataAnsi->sheetImage;
+        FontDataAnsi->sheetImage = OSRoundUp32B(FontDataAnsi->sheetImage);
+        ExpandFontSheet(FontDataAnsi, img, (u8*)FontDataAnsi + FontDataAnsi->sheetImage);
+        break;
+    case 1:
+        tmp = (void*)((u8*)fontData + 0xD3F00);
+        FontDataSjis = fontData;
+        size = ReadFont(tmp, 1, FontDataSjis);
+        if (size == 0) {
+            return 0;
+        }
+
+        img = (u8*)FontDataSjis + FontDataSjis->sheetImage;
+        FontDataSjis->sheetImage = OSRoundUp32B(FontDataSjis->sheetImage);
+        ExpandFontSheet(FontDataSjis, img, (u8*)FontDataSjis + FontDataSjis->sheetImage);
+        break;
+    case 3:
+    case 4:
+    case 5:
+        tmp = (void*)((u8*)fontData + 0xF4020);
+        FontDataAnsi = fontData;
+        size = ReadFont(tmp, 0, FontDataAnsi);
+        if (size == 0) {
+            return 0;
+        }
+
+        img = (u8*)FontDataAnsi + FontDataAnsi->sheetImage;
+        FontDataAnsi->sheetImage = OSRoundUp32B(FontDataAnsi->sheetImage);
+        ExpandFontSheet(FontDataAnsi, img, (u8*)FontDataAnsi + FontDataAnsi->sheetImage);
+
+        FontDataSjis = (OSFontHeader*)((u8*)FontDataAnsi + 0x20120);
+        size = ReadFont(tmp, 1, FontDataSjis);
+        if (size == 0) {
+            return 0;
+        }
+
+        img = (u8*)FontDataSjis + FontDataSjis->sheetImage;
+        FontDataSjis->sheetImage = OSRoundUp32B(FontDataSjis->sheetImage);
+        ExpandFontSheet(FontDataSjis, img, (u8*)FontDataSjis + FontDataSjis->sheetImage);
+        break;
+    case 2:
+    default:
+        break;
+    }
+
+    return 1;
+}
+
+static char* OSGetFontTexture(const char* string, void** image, u32* x, u32* y, u32* width) {
+    OSFontHeader* font;
+    u16 encode;
+    int fontCode;
+    int sheet;
+    int numChars;
+    int row;
+    int column;
+
+    encode = OSGetFontEncode();
+    string = ParseString(encode, (char*)string, &font, &fontCode);
+    sheet = fontCode / (font->sheetColumn * font->sheetRow);
+    ((u32*)image)[0] = (u32)font + font->sheetImage + (font->sheetSize * sheet);
+    numChars = fontCode - (sheet * (font->sheetColumn * font->sheetRow)); 
+    row = numChars / font->sheetColumn;
+    column = numChars - (row * font->sheetColumn);
+    *x = column * font->cellWidth;
+    *y = row * font->cellHeight;
+
+    ASSERTLINE(1016, (u32) *image % 32 == 0);
+
+    if (width != 0) {
+        *width = ((u8*)font + font->widthTable)[fontCode];
+    }
+    return (char*)string;
+}
+
+static char* OSGetFontWidth(const char* string, u32* width) {
+    OSFontHeader* font;
+    u16 encode;
+    int fontCode;
+
+    encode = OSGetFontEncode();
+    string = ParseString(encode, (char*)string, &font, &fontCode);
+    
+    if (width != 0) {
+        *width = ((u8*)font + font->widthTable)[fontCode];
+    }
+
+    return (char*)string;
+}
+
+static int OSSetFontWidth(int fixed) {
+    int prev = FixedPitch;
+    FixedPitch = fixed;
+    return prev;
+}

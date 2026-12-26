@@ -76,6 +76,10 @@ void OSRegisterShutdownFunction(OSShutdownFunctionInfo* info) {
     ENQUEUE_INFO_PRIO(info, &ShutdownFunctionQueue);
 }
 
+static void OSUnregisterShutdownFunction(OSShutdownFunctionInfo* info) {
+    DEQUEUE_INFO(info, &ShutdownFunctionQueue);
+}
+
 int __OSCallShutdownFunctions(BOOL final, u32 event) {
     OSShutdownFunctionInfo* info;
     int err;

@@ -41,6 +41,10 @@ void AIInitDMA(u32 start_addr, u32 length) {
     OSRestoreInterrupts(old);
 }
 
+static BOOL AIGetDMAEnableFlag(void) {
+    return (__DSPRegs[27] & (1 << 15)) >> 15;
+}
+
 void AIStartDMA(void) {
     __DSPRegs[27] = __DSPRegs[27] | 0x8000;
 }
@@ -117,6 +121,10 @@ void AIInit(u8* stack) {
         __OSUnmaskInterrupts(0x04000000);
         __AI_init_flag = TRUE;
     }
+}
+
+static void AIReset(void) {
+    __AI_init_flag = FALSE;
 }
 
 void __AIDHandler(s16 interrupt, OSContext* context) {

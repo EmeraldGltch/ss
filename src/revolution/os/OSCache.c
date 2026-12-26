@@ -7,6 +7,13 @@
 void DMAErrorHandler(OSError error, OSContext* context, ...);
 
 #ifdef __GEKKO__
+static asm void DCFlashInvalidate(void) {
+    nofralloc
+    mfspr r3, HID0
+    ori r3, r3, 0x400
+    mtspr HID0, r3
+    blr
+}
 
 asm void DCEnable(void) {
     nofralloc
@@ -14,6 +21,62 @@ asm void DCEnable(void) {
     mfspr r3, HID0
     ori   r3, r3, 0x4000
     mtspr HID0, r3
+    blr
+}
+
+static asm void DCDisable(void) {
+    nofralloc
+    sync
+    mfspr r3, HID0
+    rlwinm r3, r3, 0, 18, 16
+    mtspr HID0, r3
+    blr
+}
+
+static asm void DCFreeze(void) {
+    nofralloc
+    sync
+    mfspr r3, HID0
+    ori r3, r3, 0x1000
+    mtspr HID0, r3
+    blr
+}
+
+static asm void DCUnfreeze(void) {
+    nofralloc
+    mfspr r3, HID0
+    rlwinm r3, r3, 0, 20, 18
+    mtspr HID0, r3
+    blr
+}
+
+static asm void DCTouchLoad(__REGISTER void* addr) {
+    nofralloc
+    dcbt r0, addr
+    blr
+}
+
+static asm void DCBlockZero(__REGISTER void* addr) {
+    nofralloc
+    dcbz r0, addr
+    blr
+}
+
+static asm void DCBlockStore(__REGISTER void* addr) {
+    nofralloc
+    dcbst r0, addr
+    blr
+}
+
+static asm void DCBlockFlush(__REGISTER void* addr) {
+    nofralloc
+    dcbf r0, addr
+    blr
+}
+
+static asm void DCBlockInvalidate(__REGISTER void* addr) {
+    nofralloc
+    dcbi r0, addr
     blr
 }
 

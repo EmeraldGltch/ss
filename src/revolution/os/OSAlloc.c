@@ -212,6 +212,114 @@ void* OSAllocFromHeap(s32 heap, s32 size) {
     return (u8*)cell + 0x20;
 }
 
+static void* OSAllocFixed(void* rstart, void* rend) {
+    int i;
+    Cell* cell;
+    Cell* newCell;
+    HeapDesc* hd;
+    void* start;
+    void* end;
+    void* cellEnd;
+
+    start = (void*)((*(u32*)rstart) & ~((32)-1));
+    end = (void*)((*(u32*)rend + 0x1FU) & ~((32)-1));
+
+    ASSERTMSGLINE(436, HeapArray, "OSAllocFixed(): heap is not initialized.");
+    ASSERTMSGLINE(437, (u32)start < (u32)end, "OSAllocFixed(): invalid range.");
+    ASSERTMSGLINE(439, ((u32) ArenaStart <= (u32) start) && ((u32) end <= (u32) ArenaEnd), "OSAllocFixed(): invalid range.");
+
+    for(i = 0; i < NumHeaps; i++) {
+        hd = &HeapArray[i];
+        if(hd->size >= 0) {
+            if (DLOverlap(hd->allocated, start, end)) {
+#if DEBUG
+                OSReport("OSAllocFixed: Warning - failed to allocate from %p to %p\n", start, end);
+#endif
+                return NULL;
+            }
+        }
+    }
+
+    for(i = 0; i < NumHeaps; i++) {
+        hd = &HeapArray[i];
+        if (hd->size >= 0) {
+            for(cell = hd->free; cell; cell = cell->next) {
+                cellEnd = ((u8*)cell + cell->size);
+                if(cellEnd > start) {
+                    if (end <= cell) {
+                        break; 
+                    }
+                    if ((char*)start-0x20 <= (char*)cell && cell < end && (start <= cellEnd) && (cellEnd < ((char*)end + 0x40))) {
+                        if (cell < start) {
+                            start = cell;
+                        }
+                        if (end < cellEnd) {
+                            end = cellEnd;
+                        }
+                        hd->free = DLExtract(hd->free, cell);
+                        hd->size -= cell->size;
+                    } else if((char*)start-0x20 <= (char*)cell && cell < end) {
+                            if (cell < start) {
+                                start = cell;
+                            }
+                            ASSERTLINE(503, MINOBJSIZE <= (char*) cellEnd - (char*) end);
+                            newCell = (Cell*)end;
+
+                            newCell->size = (s32) ((char*)cellEnd - (char*)end);
+#ifdef ENABLE_HEAPDESC
+                            newCell->hd = 0;
+#endif
+                            newCell->next = cell->next;
+                            if (newCell->next) { 
+                                newCell->next->prev = newCell;
+                            }
+                            newCell->prev = cell->prev;
+                            if (newCell->prev) {
+                                newCell->prev->next = newCell;
+                            } else {
+                                hd->free = newCell;
+                            }
+                            hd->size -= ((char*)end - (char*)cell);
+                            break;
+                    } else {
+                        if ((start <= cellEnd) && (cellEnd < ((char*)end + 0x40U))) {
+                            if (end < cellEnd) {
+                                end = cellEnd;
+                            }
+                            ASSERTLINE(528, MINOBJSIZE <= (char*) start - (char*) cell);
+                            hd->size -= ((char*)cellEnd - (char*)start);
+                            cell->size = ((char*)start - (char*)cell);
+                        } else {
+                            ASSERTLINE(535, MINOBJSIZE <= (char*) cellEnd - (char*) end);
+                            newCell = (Cell*)end;
+                            newCell->size = ((char*)cellEnd - (char*)end);
+#ifdef ENABLE_HEAPDESC
+                            newCell->hd = 0;
+#endif
+                            newCell->next = cell->next;
+                            if (newCell->next) {
+                                newCell->next->prev = newCell;
+                            }
+                            newCell->prev = cell;
+                            cell->next = newCell;
+                            cell->size = ((char*)start - (char*)cell);
+                            hd->size -= ((char*)end - (char*)start);
+                            break;
+                        }
+                    }
+                }
+            }
+            ASSERTLINE(550, 0 <= hd->size);
+        }
+    }
+    ASSERTLINE(553, OFFSET(start, ALIGNMENT) == 0);
+    ASSERTLINE(554, OFFSET(end, ALIGNMENT) == 0);
+    ASSERTLINE(555, start < end);
+    *(u32*)rstart = (u32)start;
+    *(u32*)rend = (u32)end;
+    return (void*)*(u32*)rstart;
+}
+
 void OSFreeToHeap(int heap, void* ptr) {
     HeapDesc* hd;
     Cell* cell;
@@ -322,4 +430,180 @@ int OSCreateHeap(void* start, void* end) {
 #endif
 
     return -1;
+}
+
+static void OSDestroyHeap(int heap) {
+    HeapDesc* hd;
+    s32 size;
+
+    ASSERTMSGLINE(782, HeapArray, "OSDestroyHeap(): heap is not initialized.");
+    ASSERTMSGLINE(783, (heap >= 0) && (heap < NumHeaps), "OSDestroyHeap(): invalid heap handle.");
+    ASSERTMSGLINE(784, HeapArray[heap].size >= 0, "OSDestroyHeap(): invalid heap handle.");
+
+    hd = &HeapArray[heap];
+#if DEBUG
+    size = DLSize(hd->free);
+
+    if (hd->size != size) {
+        OSReport("OSDestroyHeap(%d): Warning - free list size %d, heap size %d\n", heap, size, hd->size);
+    }
+#endif
+    
+    hd->size = -1;
+    hd->free = hd->allocated = 0;
+#ifdef ENABLE_HEAPDESC
+    hd->paddingBytes = hd->headerBytes = hd->payloadBytes = 0;
+    if (__OSCurrHeap == heap) {
+        __OSCurrHeap = -1;
+    }
+#endif
+}
+
+static void OSAddToHeap(int heap, void* start, void* end) {
+    HeapDesc* hd;
+    Cell* cell;
+    int i;
+
+    ASSERTMSGLINE(830, HeapArray, "OSAddToHeap(): heap is not initialized.");
+    ASSERTMSGLINE(831, (heap >= 0) && (heap < NumHeaps), "OSAddToHeap(): invalid heap handle.");
+    ASSERTMSGLINE(832, HeapArray[heap].size >= 0, "OSAddToHeap(): invalid heap handle.");
+
+    hd = &HeapArray[heap];
+
+    ASSERTMSGLINE(836, (u32)start < (u32)end, "OSAddToHeap(): invalid range.");
+
+    start = (void*)(((u32)start + 0x1F) & ~((32)-1));
+    end = (void*)(((u32)end) & ~((32)-1));
+
+    ASSERTMSGLINE(840, ((u32)end - (u32)start) >= 0x40U, "OSAddToHeap(): too small range.");
+    ASSERTMSGLINE(842, (u32)ArenaStart <= (u32)start && (u32)end <= (u32)ArenaEnd, "OSAddToHeap(): invalid range.");
+
+#if DEBUG
+    for(i = 0; i < NumHeaps; i++) {
+        if (HeapArray[i].size >= 0) {
+            ASSERTMSGLINE(852, !DLOverlap(HeapArray[i].free, start, end), "OSAddToHeap(): invalid range.");
+            ASSERTMSGLINE(854, !DLOverlap(HeapArray[i].allocated, start, end), "OSAddToHeap(): invalid range.");
+        }
+    }
+#endif
+    cell = (Cell*)start;
+    cell->size = ((char*)end - (char*)start);
+#ifdef ENABLE_HEAPDESC
+    cell->hd = 0;
+#endif
+    hd->size += cell->size;
+    hd->free = DLInsert(hd->free, cell);
+} 
+
+// custom macro for OSCheckHeap
+#define ASSERTREPORT(line, cond) \
+    if (!(cond)) { OSReport("OSCheckHeap: Failed " #cond " in %d", line); return -1; }
+
+static s32 OSCheckHeap(int heap) {
+    HeapDesc* hd;
+    Cell* cell;
+    s32 total = 0;
+    s32 free = 0;
+
+    ASSERTREPORT(898, HeapArray);
+    ASSERTREPORT(899, 0 <= heap && heap < NumHeaps);
+    hd = &HeapArray[heap];
+    ASSERTREPORT(902, 0 <= hd->size);
+    
+    ASSERTREPORT(0x388, hd->allocated == NULL || hd->allocated->prev == NULL);
+
+    for(cell = hd->allocated; cell; cell = cell->next) {
+        ASSERTREPORT(907, InRange(cell, ArenaStart, ArenaEnd));
+        ASSERTREPORT(908, OFFSET(cell, ALIGNMENT) == 0);
+        ASSERTREPORT(909, cell->next == NULL || cell->next->prev == cell);
+        ASSERTREPORT(910, MINOBJSIZE <= cell->size);
+        ASSERTREPORT(911, OFFSET(cell->size, ALIGNMENT) == 0);
+        total += cell->size;
+        ASSERTREPORT(914, 0 < total && total <= hd->size);
+#ifdef ENABLE_HEAPDESC
+        ASSERTREPORT(917, cell->hd == hd);
+        ASSERTREPORT(918, HEADERSIZE + cell->requested <= cell->size);
+#endif
+    }
+
+    
+    ASSERTREPORT(922, hd->free == NULL || hd->free->prev == NULL); 
+    
+    for(cell = hd->free; cell; cell = cell->next) {
+        ASSERTREPORT(925, InRange(cell, ArenaStart, ArenaEnd));
+        ASSERTREPORT(926, OFFSET(cell, ALIGNMENT) == 0);
+        ASSERTREPORT(927, cell->next == NULL || cell->next->prev == cell);
+        ASSERTREPORT(928, MINOBJSIZE <= cell->size);
+        ASSERTREPORT(929, OFFSET(cell->size, ALIGNMENT) == 0);
+        ASSERTREPORT(930, cell->next == NULL || (char*) cell + cell->size < (char*) cell->next);
+        total += cell->size;
+        free = (cell->size + free);
+        free -= HEADERSIZE;
+        ASSERTREPORT(934, 0 < total && total <= hd->size);
+#ifdef ENABLE_HEAPDESC
+        ASSERTREPORT(937, cell->hd == NULL);
+#endif
+    }
+    ASSERTREPORT(941, total == hd->size);
+    return free;
+}
+
+static u32 OSReferentSize(void* ptr) {
+    Cell* cell;
+
+    ASSERTMSGLINE(960, HeapArray, "OSReferentSize(): heap is not initialized.");
+    ASSERTMSGLINE(962, InRange(ptr, ArenaStart+HEADERSIZE, ArenaEnd), "OSReferentSize(): invalid pointer.");
+    ASSERTMSGLINE(963, !OFFSET(ptr, 32), "OSReferentSize(): invalid pointer.");
+    cell = (void*)((u32)ptr-HEADERSIZE);
+    ASSERTMSGLINE(967, cell->hd, "OSReferentSize(): invalid pointer.");
+    ASSERTMSGLINE(969, !(((u32)cell->hd - (u32)HeapArray) % 24), "OSReferentSize(): invalid pointer.");
+    ASSERTMSGLINE(971, ((u32)HeapArray <= (u32)cell->hd) && ((u32)cell->hd < (u32)((u32)HeapArray + (NumHeaps * 0x18))), "OSReferentSize(): invalid pointer.");
+    ASSERTMSGLINE(972, cell->hd->size >= 0, "OSReferentSize(): invalid pointer.");
+    ASSERTMSGLINE(974, DLLookup(cell->hd->allocated, cell), "OSReferentSize(): invalid pointer.");
+    return (s32)((u32)cell->size-HEADERSIZE);
+}
+
+static void OSDumpHeap(int heap) {
+    HeapDesc* hd;
+    Cell* cell;
+
+    OSReport("\nOSDumpHeap(%d):\n", heap);
+    ASSERTMSGLINE(995, HeapArray, "OSDumpHeap(): heap is not initialized.");
+    ASSERTMSGLINE(996, (heap >= 0) && (heap < NumHeaps), "OSDumpHeap(): invalid heap handle.");
+    hd = &HeapArray[heap];
+    if (hd->size < 0) {
+        OSReport("--------Inactive\n");
+        return;
+    }
+    ASSERTMSGLINE(1005, OSCheckHeap(heap) >= 0, "OSDumpHeap(): heap is broken.");
+#ifdef ENABLE_HEAPDESC
+    OSReport("padding %d/(%f%%) header %d/(%f%%) payload %d/(%f%%)\n", 
+        hd->paddingBytes, (100.0 * hd->paddingBytes / hd->size), hd->headerBytes, (100.0 * hd->headerBytes / hd->size), hd->payloadBytes,
+        (100.0 * hd->payloadBytes / hd->size));
+#endif
+    OSReport("addr	size		end	prev	next\n");
+    OSReport("--------Allocated\n");
+
+    ASSERTMSGLINE(1018, hd->allocated == NULL || hd->allocated->prev == NULL, "OSDumpHeap(): heap is broken.");
+
+    for(cell = hd->allocated; cell; cell = cell->next) {
+        OSReport("%x	%d	%x	%x	%x\n", cell, cell->size, (char*)cell + cell->size, cell->prev, cell->next);
+    }
+    OSReport("--------Free\n");
+    for(cell = hd->free; cell; cell = cell->next) {
+        OSReport("%x	%d	%x	%x	%x\n", cell, cell->size, (char*)cell + cell->size, cell->prev, cell->next);
+    }
+}
+
+static void OSVisitAllocated(void (*visitor)(void*, u32)) {
+    u32 heap;
+    Cell* cell;
+
+    for(heap = 0; heap < NumHeaps; heap++) {
+        if (HeapArray[heap].size >= 0) {
+            for(cell = HeapArray[heap].allocated; cell; cell = cell->next) {
+                visitor((char*)cell+HEADERSIZE, cell->size);
+            }
+        }
+    }
 }

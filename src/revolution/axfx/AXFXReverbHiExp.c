@@ -25,6 +25,10 @@ static void __FreeDelayLine(AXFX_REVERBHI_EXP* reverb);
 static void __BzeroDelayLines(AXFX_REVERBHI_EXP* reverb);
 static BOOL __InitParams(AXFX_REVERBHI_EXP* reverb);
 
+static f32 dummy_0() {
+    return 32000.0f;
+}
+
 BOOL AXFXReverbHiExpInit(AXFX_REVERBHI_EXP* reverb) {
     u32 ch, i;
     BOOL result = TRUE;
@@ -334,6 +338,10 @@ static void __FreeDelayLine(AXFX_REVERBHI_EXP* reverb) {
             reverb->lastAllpassLine[ch] = NULL;
         }
     }
+}
+
+static f32 dummy_1() {
+    return -3.0f;
 }
 
 static BOOL __InitParams(AXFX_REVERBHI_EXP* reverb) {
