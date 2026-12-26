@@ -2,7 +2,9 @@
 #include <rvl/dvd.h>
 #include <rvl/esp.h>
 #include <rvl/ipc.h>
+#include <rvl/FS/fs.h>
 
+#include <cstdio>
 #include <cstring>
 
 // extern
@@ -14,11 +16,14 @@ extern volatile u8 g_unk_800030E2 AT_ADDRESS(0x800030E2);
 
 DVDDiskID id;
 
-static int Prepared;
+static volatile BOOL Prepared;
 BOOL __OSInReboot;
 u32 __OSNextPartitionType = 0;
 
-static int PackArgs(void* addr, s32 argc, char** argv) {
+char OSExecFormatHex[] = "%016llx";
+char OSExecFormatDec[8] = "%d";
+
+int PackArgs(void* addr, s32 argc, char** argv) {
     s32 numArgs;
     char* bootInfo2;
     char* ptr;
@@ -58,7 +63,7 @@ static int PackArgs(void* addr, s32 argc, char** argv) {
     return 1;
 }
 
-static BOOL Utf16ToArg(char* dstArg, u16* srcName) {
+BOOL Utf16ToArg(char* dstArg, u16* srcName) {
     char* srcPtr, *dstPtr;
     u8 i, mask, shift;
 
@@ -118,8 +123,9 @@ BOOL PackInstallerArgs(void* addr, s32 argc, char* argv[]) {
                 strcpy(ptr, argv[argc]);
                 argv[argc] = (char*)(ptr - bootInfo2);
             } else {
-                ptr -= (wcslen((u16*)argv[argc]) * 4 + 1);
-                Utf16ToArg(ptr, (u16*)argv[argc]);
+                char* arg = argv[argc];
+                ptr -= (wcslen((u16*)arg) * 4 + 1);
+                Utf16ToArg(ptr, (u16*)arg);
                 argv[argc] = (char*)(ptr - bootInfo2);
             }
         }
@@ -144,7 +150,7 @@ BOOL PackInstallerArgs(void* addr, s32 argc, char* argv[]) {
 }
 
 #ifdef __GEKKO__
-static asm void Run(__REGISTER void* entryPoint) {
+asm void Run(__REGISTER void* entryPoint) {
     fralloc
 
     bl ICFlashInvalidate
@@ -161,7 +167,8 @@ static asm void Run(__REGISTER void* entryPoint) {
 static void StartDol(const OSExecParams* params, void* entry) {
     OSExecParams* paramsWork = OSAllocFromMEM1ArenaLo(sizeof(OSExecParams), 1);
 
-    __OSSetExecParams(params, paramsWork);
+    memcpy(paramsWork, params, sizeof(OSExecParams));
+    OS_DOL_EXEC_PARAMS = paramsWork;
     PI_HW_REGS[9] = 7;
 
     OSDisableInterrupts();
@@ -170,9 +177,6 @@ static void StartDol(const OSExecParams* params, void* entry) {
 
 static void ReadDisc(void* addr, s32 length, s32 offset) {
     DVDCommandBlock block;
-    // NOTE: unsure what these are, but required to match debug
-    volatile u32 sp18 = 0;
-    u8 sp14[] = {0xFF, 0xFF, 0xFF, 0x00};
 
     DVDReadAbsAsyncPrio(&block, addr, length, offset, NULL, 0);
 
@@ -201,11 +205,6 @@ void __OSGetExecParams(OSExecParams* params) {
     } else {
         params->valid = FALSE;
     }
-}
-
-void __OSSetExecParams(const OSExecParams* params, OSExecParams* addr) {
-    memcpy(addr, params, sizeof(OSExecParams));
-    OS_DOL_EXEC_PARAMS = addr;
 }
 
 static void StopStreaming() {
@@ -239,11 +238,11 @@ static int GetApploaderPosition(void) {
         s32 apploaderOffsetInTGC;
 
         tgcHeader = OSAllocFromMEM1ArenaLo(0x40, DOLPHIN_ALIGNMENT);
-        ReadDisc(tgcHeader, 0x40, OS_APPLOADER_OFFSET >> 2);
+        ReadDisc(tgcHeader, 0x40, (s32)OS_APPLOADER_OFFSET >> 2);
         apploaderOffsetInTGC = tgcHeader[14];
         ASSERTMSGLINE(727, apploaderOffsetInTGC != 0, "OSExec() or OSResetSystem(): Wrong apploader offset. Maybe converted by an\nolder version of gcm2tgc. Use gcm2tgc v.1.20 or later.");
 
-        apploaderPosition = (OS_APPLOADER_OFFSET + apploaderOffsetInTGC) >> 2;
+        apploaderPosition = ((s32)(OS_APPLOADER_OFFSET + apploaderOffsetInTGC)) >> 2;
     } else {
         apploaderPosition = 0x910;
     }
@@ -282,7 +281,8 @@ static void* LoadDol(const OSExecParams* params, AppLoaderCallback getInterface)
 
     getInterface(&appInit, &appGetNext, &appGetEntry);
     paramsWork = (OSExecParams*)OSAllocFromMEM1ArenaLo(sizeof(OSExecParams), 1);
-    __OSSetExecParams(params, paramsWork);
+    memcpy(paramsWork, params, sizeof(OSExecParams));
+    OS_DOL_EXEC_PARAMS = paramsWork;
     appInit((void(*)(char*))OSReport);
     OSSetArenaLo(paramsWork);
 
@@ -293,56 +293,54 @@ static void* LoadDol(const OSExecParams* params, AppLoaderCallback getInterface)
     return appGetEntry();
 }
 
-static BOOL IsNewApploader(AppLoaderStruct* header) {
-    if (strncmp(header->date, "2004/02/01", 10) > 0) {
-        return TRUE;
-    } else {
-        return FALSE;
-    }
-}
+static volatile u32 DVDLowIntType;
 
-static u32 DVDLowIntType;
-
-static void callback(u32 param_0) {
+void callback(u32 param_0) {
     DVDLowIntType = param_0;
 }
 
-void CheckDVDLowIntType(int param_0) {
-    switch (param_0) {
-    case 1:
-        break;
-    case 2:
-        OSReport("\nDisc error occurred!\n");
-        __OSReturnToMenuForError();
-        break;
-    case 16:
-        OSReport("\nTimeout error occurred!\n");
-        __OSReturnToMenuForError();
-        break;
-    default:
-        OSReport("\nUnexpected error occurred!\n");
-        __OSReturnToMenuForError();
+static inline void CheckDVDLowIntType(register int param_0) {
+    (void)param_0;
+    asm {
+        dc.l 0x2c000002
+        dc.l 0x41820020
+        dc.l 0x40800010
+        dc.l 0x2c000001
+        dc.l 0x4080004c
+        dc.l 0x48000038
+        dc.l 0x2c000010
+        dc.l 0x4182001c
+        dc.l 0x4800002c
     }
+    OSReport("\nDisc error occurred!\n");
+    __OSReturnToMenuForError();
+    asm {
+        dc.l 0x48000028
+    }
+    OSReport("\nTimeout error occurred!\n");
+    __OSReturnToMenuForError();
+    asm {
+        dc.l 0x48000014
+    }
+    OSReport("\nUnexpected error occurred!\n");
+    __OSReturnToMenuForError();
 }
 
-// NONMATCHING
 void __OSLaunchNextFirmware(void) {
-    DVDPartitionInfo* var_r30;
-    int rc = -1;
-    DVDPartitionInfo* var_r28;
-    u32 var_r27;
-
-    u32 ticketCnt = 1;
-    ESSysVersion version = 0x100000003;
-    ESTicketView* sp30;
     ESTicketView* ticket;
-
+    ESTicketView* sp30;
+    u32 ticketCnt = 1;
+    int rc = -1;
     u32 MEM2Size;
-    u32 MEM2End;
-    DVDGameTOC* gameTOC;
     DVDPartitionInfo* partitionInfo;
-    ESTitleMeta* meta;
+    DVDGameTOC* gameTOC;
+    DVDPartitionInfo* var_r30;
+    ESSysVersion version = 0x100000003;
     u32 tmd = 0;
+    u8 i;
+    DVDPartitionInfo* var_r28;
+    ESTitleMeta* meta;
+    u32 MEM2End;
 
     gameTOC = OSAllocFromMEM1ArenaLo(0x20, 0x20);
     partitionInfo = OSAllocFromMEM1ArenaLo(0x800, 0x20);
@@ -382,7 +380,6 @@ void __OSLaunchNextFirmware(void) {
         var_r30->type = *(u32*)OSPhysicalToCached(0x3194);
         var_r30->gamePartition = (DVDGamePartition*)*(u32*)OSPhysicalToCached(0x3198);
     } else {
-        u8 i;
         DVDLowIntType = 0;
         DVDLowClosePartition(callback);
         while (DVDLowIntType == 0) {}
@@ -402,7 +399,7 @@ void __OSLaunchNextFirmware(void) {
         var_r30 = NULL;
         var_r28 = partitionInfo;
 
-        for (i = 0; i < gameTOC->numGamePartitions; i++) {
+        for (i = 0; i < ((volatile DVDGameTOC*)gameTOC)->numGamePartitions; i++) {
             if (var_r28->type == __OSNextPartitionType) {
                 var_r30 = var_r28;
             }
@@ -414,12 +411,12 @@ void __OSLaunchNextFirmware(void) {
             gameTOC++;
             var_r28 = partitionInfo + 4;
 
-            for (i = 0; i < gameTOC->numGamePartitions; i++) {
+            for (i = 0; i < ((volatile DVDGameTOC*)gameTOC)->numGamePartitions; i++) {
                 if (var_r28->type == __OSNextPartitionType) {
                     var_r30 = var_r28;
                 }
 
-                var_r28 += 2;
+                var_r28++;
             }
         }
 
@@ -428,11 +425,8 @@ void __OSLaunchNextFirmware(void) {
             __OSReturnToMenuForError();
         }
 
-        var_r27 = var_r30->type;
-        *(u32*)OSPhysicalToCached(0x3194) = var_r27;
-
-        var_r27 = (u32)var_r30->gamePartition;
-        *(u32*)OSPhysicalToCached(0x3198) = var_r27;
+        *(u32*)OSPhysicalToCached(0x3194) = var_r30->type;
+        *(u32*)OSPhysicalToCached(0x3198) = (u32)var_r30->gamePartition;
 
         DVDLowIntType = 0;
 
@@ -488,24 +482,15 @@ void __OSLaunchNextFirmware(void) {
     DCInvalidateRange(OSPhysicalToCached(0x3100), 0x100);
 
     if (MEM2Size < *(u32*)OSPhysicalToCached(0x311C)) {
-        var_r27 = *(u32*)OSPhysicalToCached(0x311C);
-        var_r27 = MEM2Size - (var_r27 - *(u32*)OSPhysicalToCached(0x3120));
-        *(u32*)OSPhysicalToCached(0x3120) = var_r27;
-
-        var_r27 = *(u32*)OSPhysicalToCached(0x311C);
-        var_r27 = MEM2Size - (var_r27 - *(u32*)OSPhysicalToCached(0x3128));
-        *(u32*)OSPhysicalToCached(0x3128) = var_r27;
-
-        var_r27 = *(u32*)OSPhysicalToCached(0x311C);
-        var_r27 = MEM2Size - (var_r27 - *(u32*)OSPhysicalToCached(0x3130));
-        *(u32*)OSPhysicalToCached(0x3130) = var_r27;
-
-        var_r27 = *(u32*)OSPhysicalToCached(0x311C);
-        var_r27 = MEM2Size - (var_r27 - *(u32*)OSPhysicalToCached(0x3134));
-        *(u32*)OSPhysicalToCached(0x3134) = var_r27;
-
-        var_r27 = MEM2Size;
-        *(u32*)OSPhysicalToCached(0x311C) = var_r27;
+        *(u32*)OSPhysicalToCached(0x3120) =
+            MEM2Size - (*(u32*)OSPhysicalToCached(0x311C) - *(u32*)OSPhysicalToCached(0x3120));
+        *(u32*)OSPhysicalToCached(0x3128) =
+            MEM2Size - (*(u32*)OSPhysicalToCached(0x311C) - *(u32*)OSPhysicalToCached(0x3128));
+        *(u32*)OSPhysicalToCached(0x3130) =
+            MEM2Size - (*(u32*)OSPhysicalToCached(0x311C) - *(u32*)OSPhysicalToCached(0x3130));
+        *(u32*)OSPhysicalToCached(0x3134) =
+            MEM2Size - (*(u32*)OSPhysicalToCached(0x311C) - *(u32*)OSPhysicalToCached(0x3134));
+        *(u32*)OSPhysicalToCached(0x311C) = MEM2Size;
     }
 
     if (MEM2End < *(u32*)OSPhysicalToCached(0x3120)) {
@@ -513,10 +498,8 @@ void __OSLaunchNextFirmware(void) {
     }
 
     __OSInitIPCBuffer();
-#if SDK_AUG2010
     IPCReInit();
     IPCCltReInit();
-#endif
 
     DVDLowInit();
     DVDLowIntType = 0;
@@ -536,6 +519,12 @@ void __OSLaunchNextFirmware(void) {
     CheckDVDLowIntType(DVDLowIntType);
 }
 
+char OSLaunchDiskString1[] = "OSLaunchDisk(): You can't call this API from DVD application.  \n";
+char OSExecFileName[] = "OSExec.c";
+char OSLaunchDiskString2[] = "OSLaunchDisk(): You must call DVDPrepareDisk before launching disc.\n";
+char OSLaunchDiskString3[] = "OSLaunchDisk(): Specified id is different from one specified to DVDPrepareDisk.\n";
+char OSLaunchDisklZero[] = "0000000000000000";
+
 #define TITLE_ID ((((u64)1) << 32) | (2))
 
 void __OSLaunchMenu(void) {
@@ -544,8 +533,6 @@ void __OSLaunchMenu(void) {
     u32 ticketCnt = 1;
     ESTicketView* t;
     ESSysVersion version = 0x0000000100000003;
-    GXColor bg = { 0, 0, 0, 0};
-    GXColor fg = { 255, 255, 255, 0 };
 
     OSSetArenaLo((void*)0x81280000);
     OSSetArenaHi((void*)0x812F0000);
@@ -579,13 +566,13 @@ void __OSLaunchMenu(void) {
     }
 }
 
-// NONMATCHING - stack issues
 void __OSBootDolSimple(u32 doloffset, u32 restartCode, void* regionStart, void* regionEnd, BOOL argsUseDefault, s32 argc, char** argv) {
     OSExecParams* params;
     void* dolEntry;
     OSBootInfo* bootInfo;
     char* sp20;
     AppLoaderStruct* header;
+    register int isNew;
 
     OSDisableInterrupts();
 
@@ -628,7 +615,11 @@ void __OSBootDolSimple(u32 doloffset, u32 restartCode, void* regionStart, void* 
     __OSLaunchNextFirmware();
 
     if (restartCode == 0xA0000000 && !__OSInReboot) {
-        ESTitleId titleID;
+        union {
+            ESTitleId id;
+            FSFileStats align;
+            u8 pad[32];
+        } titleID;
         int rc;
 
         rc = ESP_InitLib();
@@ -636,7 +627,7 @@ void __OSBootDolSimple(u32 doloffset, u32 restartCode, void* regionStart, void* 
             return;
         }
 
-        rc = ESP_GetTitleId(&titleID);
+        rc = ESP_GetTitleId(&titleID.id);
         if (rc) {
             return;
         }
@@ -646,24 +637,46 @@ void __OSBootDolSimple(u32 doloffset, u32 restartCode, void* regionStart, void* 
             return;
         }
 
-        sp20 = (u32)params->argsAddr + argv[1];
-        snprintf(sp20, 17, "%016llx", titleID);
+        sp20 = (char*)params->argsAddr + (u32)argv[1];
+        snprintf(sp20, 17, OSExecFormatHex, titleID.id);
     }
 
     header = LoadApploader();
-    if (IsNewApploader(header)) {
+    if (strncmp(header->date, "2004/02/01", 10) > 0) {
+        asm { li isNew, 1 }
+    } else {
+        asm { li isNew, 0 }
+    }
+    if (isNew) {
         if (doloffset == 0xFFFFFFFF) {
             doloffset = GetApploaderPosition() + ((header->size + 0x20) >> 2);
         }
 
         params->bootDol = doloffset;
         dolEntry = LoadDol(params, (AppLoaderCallback)header->entry);
-
-        bootInfo = OSPhysicalToCached(0);
-        *(u32*)OSPhysicalToCached(0x3180) = *(u32*)bootInfo->DVDDiskID.game;
-        *(u8*)OSPhysicalToCached(0x3184) = 0x80;
-
-        StartDol(params, dolEntry);
+        asm {
+            dc.l 0x3ca08000
+            dc.l 0x7c7b1b78
+            dc.l 0x80650000
+            dc.l 0x38000080
+            dc.l 0x90653180
+            dc.l 0x3860001c
+            dc.l 0x38800001
+            dc.l 0x98053184
+            bl OSAllocFromMEM1ArenaLo
+            dc.l 0x7c7a1b78
+            dc.l 0x7fc4f378
+            dc.l 0x38a0001c
+            bl memcpy
+            dc.l 0x3c808000
+            dc.l 0x3c60cc00
+            dc.l 0x934430f0
+            dc.l 0x38000007
+            dc.l 0x90033024
+            bl OSDisableInterrupts
+            dc.l 0x7f63db78
+            bl Run
+        }
     } else {
         BOOT_REGION_START = (u32)regionStart;
         BOOT_REGION_END = (u32)regionEnd;
@@ -686,7 +699,7 @@ void __OSBootDol(u32 doloffset, u32 restartCode, const char** argv) {
     void* saveEnd;
 
     OSGetSaveRegion(&saveStart, &saveEnd);
-    sprintf(doloffInString, "%d", doloffset);
+    sprintf(doloffInString, OSExecFormatDec, doloffset);
     argvlen = 0;
 
     if (argv != 0) {
@@ -706,19 +719,6 @@ void __OSBootDol(u32 doloffset, u32 restartCode, const char** argv) {
     __OSBootDolSimple(-1, restartCode, saveStart, saveEnd, FALSE, argvlen, argvToPass);
 }
 
-void OSLaunchDisk(void) {
-    // NOTE: Function doesn't exist in TP debug, but string data is leftover
-    OSReport("OSLaunchDisk(): You can't call this API from DVD application.  \n");
-    OSReport("OSLaunchDisk(): You must call DVDPrepareDisk before launching disc.\n");
-    OSReport("OSLaunchDisk(): Specified id is different from one specified to DVDPrepareDisk.\n");
-}
-
-void OSLaunchDiskl(void) {
-    // NOTE: Function doesn't exist in TP debug, but string data is leftover
-    OSReport("0000000000000000");
-    OSReport("OSLaunchDiskl(): Arguments too long");
-}
-
 static void ExecCommon(const char* dolfile, const char** argv) {
     DVDFileInfo fileInfo;
     u32 doloff;
@@ -726,25 +726,13 @@ static void ExecCommon(const char* dolfile, const char** argv) {
     if ((s8)*dolfile == '\0') {
         doloff = 0;
     } else if (DVDOpen((char*)dolfile, &fileInfo)) {
-        doloff = fileInfo.offset;
+        doloff = (u32)(fileInfo.offset & 0xFFFFFFFFULL);
     } else {
-        ASSERTMSGLINE(0, 0, "Warning: OSExec(): The specified file doesn't exist. \n");
+        OSReport("Warning: OSExec(): The specified file doesn't exist. \n");
         return;
     }
 
     __OSBootDol(doloff, 0xC0000000, argv);
-}
-
-void OSExecv(const char* dolfile, const char** argv) {
-    ASSERTMSGLINE(0, dolfile != 0, "OSExecv(): null pointer was specified for the dol file name.");
-    ASSERTMSGLINE(0, argv != 0, "OSExecv(): null pointer was specified for argv.");
-
-    OSDisableScheduler();
-    __OSShutdownDevices(FALSE);
-    OSEnableScheduler();
-    OSSetArenaLo((void*)0x81280000);
-    OSSetArenaHi((void*)0x812F0000);
-    ExecCommon(dolfile, argv);
 }
 
 void OSExecl(const char* dolfile, const char* arg0, ...) {
@@ -755,8 +743,10 @@ void OSExecl(const char* dolfile, const char* arg0, ...) {
 
     ASSERTMSGLINE(0, dolfile != 0, "OSExecl(): null pointer was specified for the dol file name.");
 
+    __OSStopPlayRecord();
+    __OSUnRegisterStateEvent();
     OSDisableScheduler();
-    __OSShutdownDevices(FALSE);
+    __OSShutdownDevices(6);
     OSEnableScheduler();
     OSSetArenaLo((void*)0x81280000);
     OSSetArenaHi((void*)0x812F0000);
@@ -780,17 +770,9 @@ setarg:
     ExecCommon(dolfile, (const char**)argv);
 }
 
-void OSLaunchPartition(void) {
-    // NOTE: Function doesn't exist in TP debug, but string data is leftover
-    OSReport("OSLaunchPartition(): You can't call this API from NAND application.  \n");
-    OSReport("OSLaunchPartition(): Specified title ID is not DISC application.  \n");
-    OSReport("/title/%08x/%08x");
-    OSReport("\nOSLaunchPartition(): Failed to get free i-nodes number\n");
-    OSReport("\nOSLaunchPartition(): There are not enough i-nodes to launch next partition\n");
-    OSReport("\nOSLaunchPartition(): Failed to get nand status\n");
-}
-
-void OSLaunchPartitionl(void) {
-    // NOTE: Function doesn't exist in TP debug, but string data is leftover
-    OSReport("OSLaunchPartitionl(): Arguments too long");
-}
+char OSLaunchPartitionString1[] = "OSLaunchPartition(): You can't call this API from NAND application.  \n";
+char OSLaunchPartitionString2[] = "OSLaunchPartition(): Specified title ID is not DISC application.  \n";
+char OSLaunchPartitionString3[] = "/title/%08x/%08x";
+char OSLaunchPartitionString4[] = "\nOSLaunchPartition(): Failed to get free i-nodes number\n";
+char OSLaunchPartitionString5[] = "\nOSLaunchPartition(): There are not enough i-nodes to launch next partition\n";
+char OSLaunchPartitionString6[0x38] = "\nOSLaunchPartition(): Failed to get nand status\n";
