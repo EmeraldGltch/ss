@@ -1437,7 +1437,7 @@ config.libs = [
             Object(Matching, "revolution/base/PPCArch.c"),
             Object(Matching, "revolution/os/OS.c"),
             Object(Matching, "revolution/os/OSAlarm.c"),
-            Object(NonMatching, "revolution/os/OSAlloc.c"),
+            Object(Matching, "revolution/os/OSAlloc.c"),
             Object(NonMatching, "revolution/os/OSArena.c"),
             Object(NonMatching, "revolution/os/OSAudioSystem.c"),
             Object(NonMatching, "revolution/os/OSCache.c"),
