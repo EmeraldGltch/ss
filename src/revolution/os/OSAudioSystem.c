@@ -3,7 +3,7 @@
 #include <cstring>
 
 // prototypes
-void __AIClockInit(u32);
+static void __AIClockInit(u32);
 
 static u8 DSPInitCode[128] = {
     0x02, 0x9F, 0x00, 0x10, 0x02, 0x9F, 0x00, 0x33, 0x02, 0x9F, 0x00, 0x34, 0x02, 0x9F, 0x00, 0x35,
@@ -18,7 +18,7 @@ static u8 DSPInitCode[128] = {
 
 static void waitMicroSec(u32 usec) {
     OSTick start_tick = OSGetTick();
-    while (OSTicksToMicroseconds(OSGetTick() - start_tick) < usec);
+    while (OS_TICKS_TO_USEC(OSGetTick() - start_tick) < usec);
 }
 
 #define PPCACR_OFFSET (OS_BASE_UNCACHED + 0x800000)
@@ -27,7 +27,7 @@ static void waitMicroSec(u32 usec) {
 #define busRd32(addr) (*(volatile u32 *)(addr))
 #define busWrt32(addr, val) (*(volatile u32 *)(addr)) = (val)
 
-void __AIClockInit(u32 compatB) {
+static void __AIClockInit(u32 compatB) {
     u32 reg;
 
     reg = busRd32(PPCACR + 0x180);
