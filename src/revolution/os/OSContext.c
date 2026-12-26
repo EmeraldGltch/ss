@@ -179,12 +179,6 @@ _return:
     blr
 }
 
-asm void OSLoadFPUContext(__REGISTER OSContext* fpucontext) {
-    nofralloc
-    addi    r4, fpucontext, 0
-    b       __OSLoadFPUContext
-}
-
 asm void OSSaveFPUContext(__REGISTER OSContext* fpucontext) {
     nofralloc
     addi    r5, fpucontext, 0
@@ -341,14 +335,6 @@ notexc:
 asm u32 OSGetStackPointer() {
     nofralloc 
     mr r3, r1 
-    blr
-}
-
-asm u32 OSSwitchStack(__REGISTER u32 newsp) {
-    nofralloc
-    mr  r5, r1
-    mr  r1, newsp
-    mr  r3, r5
     blr
 }
 

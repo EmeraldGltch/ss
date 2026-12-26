@@ -47,7 +47,7 @@ typedef enum {
 #define OS_CONTEXT_LR 0x84
 #define OS_CONTEXT_CTR 0x88
 #define OS_CONTEXT_XER 0x8C
-#define OS_CONTEXT_FPSCR 0x194
+#define OS_CONTEXT_FPSCR 0x190
 #define OS_CONTEXT_SRR0 0x198
 #define OS_CONTEXT_SRR1 0x19C
 #define OS_CONTEXT_STATE 0x1A2

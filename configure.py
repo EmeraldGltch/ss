@@ -1441,7 +1441,7 @@ config.libs = [
             Object(Matching, "revolution/os/OSArena.c"),
             Object(Matching, "revolution/os/OSAudioSystem.c"),
             Object(Matching, "revolution/os/OSCache.c"),
-            Object(NonMatching, "revolution/os/OSContext.c"),
+            Object(Matching, "revolution/os/OSContext.c"),
             Object(NonMatching, "revolution/os/OSError.c"),
             Object(NonMatching, "revolution/os/OSExec.c"),
             Object(NonMatching, "revolution/os/OSFatal.c"),
