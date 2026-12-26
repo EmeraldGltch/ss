@@ -3,10 +3,9 @@
 
 static SramControl Scb ALIGN_DECL(DOLPHIN_ALIGNMENT);
 
-// prototypes
 static int GetRTC(u32* rtc);
 static int ReadSram(void* buffer);
-static void WriteSramCallback(s32, OSContext*);
+void WriteSramCallback(s32, OSContext*);
 static int WriteSram(void* buffer, u32 offset, u32 size);
 static void* LockSram(u32 offset);
 static int UnlockSram(int commit, u32 offset);
@@ -35,7 +34,7 @@ static int GetRTC(u32* rtc) {
     return !err;
 }
 
-int __OSGetRTC(u32* rtc) {
+static int __OSGetRTC(u32* rtc) {
     int err;
     u32 t0;
     u32 t1;
@@ -56,7 +55,7 @@ int __OSGetRTC(u32* rtc) {
     return 0;
 }
 
-int __OSSetRTC(u32 rtc) {
+static int __OSSetRTC(u32 rtc) {
     int err;
     u32 cmd;
 
@@ -101,7 +100,7 @@ static int ReadSram(void* buffer) {
     return !err;
 }
 
-static void WriteSramCallback(s32, OSContext*) {
+void WriteSramCallback(s32, OSContext*) {
     ASSERTLINE(270, !Scb.locked);
     Scb.sync = WriteSram(&Scb.sram[Scb.offset], Scb.offset, SRAM_SIZE - Scb.offset);
     if (Scb.sync != 0) {
@@ -155,11 +154,11 @@ static void* LockSram(u32 offset) {
     return &Scb.sram[offset];
 }
 
-OSSram* __OSLockSram(void) {
+static OSSram* __OSLockSram(void) {
     return (OSSram*)LockSram(0);
 }
 
-OSSramEx* __OSLockSramEx(void) {
+static OSSramEx* __OSLockSramEx(void) {
     return (OSSramEx*)LockSram(sizeof(OSSram));
 }
 
@@ -201,11 +200,11 @@ static int UnlockSram(int commit, u32 offset) {
     return Scb.sync;
 }
 
-int __OSUnlockSram(int commit) {
+static int __OSUnlockSram(int commit) {
     UnlockSram(commit, 0);
 }
 
-int __OSUnlockSramEx(int commit) {
+static int __OSUnlockSramEx(int commit) {
     UnlockSram(commit, sizeof(OSSram));
 }
 
@@ -213,7 +212,7 @@ int __OSSyncSram(void) {
     return Scb.sync;
 }
 
-int __OSCheckSram(void) {
+static int __OSCheckSram(void) {
     u16* p;
     u16 checkSum;
     u16 checkSumInv;
@@ -258,19 +257,7 @@ int __OSReadROM(void * buffer, s32 length, s32 offset) {
     return !err;
 }
 
-static void __OSReadROMCallback(s32 chan) {
-    void (*callback)();
-
-    EXIDeselect(chan);
-    EXIUnlock(chan);
-    callback = Scb.callback;
-    if (callback) {
-        Scb.callback = NULL;
-        callback();
-    }
-}
-
-int __OSReadROMAsync(void* buffer, s32 length, s32 offset, void (*callback)()) {
+static int __OSReadROMAsync(void* buffer, s32 length, s32 offset, void (*callback)()) {
     int err;
     u32 cmd;
 
@@ -293,7 +280,7 @@ int __OSReadROMAsync(void* buffer, s32 length, s32 offset, void (*callback)()) {
     return !err;
 }
 
-u32 OSGetSoundMode(void) {
+static u32 OSGetSoundMode(void) {
     OSSram* sram = __OSLockSram();
     u32 mode = (sram->flags & 4) ? 1 : 0;
 
@@ -301,7 +288,7 @@ u32 OSGetSoundMode(void) {
     return mode;
 }
 
-void OSSetSoundMode(u32 mode) {
+static void OSSetSoundMode(u32 mode) {
     OSSram* sram;
     int unused;
 
@@ -318,7 +305,7 @@ void OSSetSoundMode(u32 mode) {
     __OSUnlockSram(1);
 }
 
-u32 OSGetProgressiveMode(void) {
+static u32 OSGetProgressiveMode(void) {
     OSSram* sram;
     u32 on;
 
@@ -328,7 +315,7 @@ u32 OSGetProgressiveMode(void) {
     return on;
 }
 
-void OSSetProgressiveMode(u32 on) {
+static void OSSetProgressiveMode(u32 on) {
 #if !DEBUG
     u32 padding[1];
 #endif
@@ -350,7 +337,7 @@ void OSSetProgressiveMode(u32 on) {
     __OSUnlockSram(TRUE);
 }
 
-u32 OSGetVideoMode(void) {
+static u32 OSGetVideoMode(void) {
     OSSram* sram = __OSLockSram();
     u32 mode = sram->flags & 3;
 
@@ -363,7 +350,7 @@ u32 OSGetVideoMode(void) {
     return mode;
 }
 
-void OSSetVideoMode(u32 mode) {
+static void OSSetVideoMode(u32 mode) {
     OSSram* sram;
     int unused;
 
@@ -384,7 +371,7 @@ void OSSetVideoMode(u32 mode) {
     __OSUnlockSram(1);
 }
 
-u8 OSGetLanguage(void) {
+static u8 OSGetLanguage(void) {
     OSSram* sram = __OSLockSram();
     u8 language = sram->language;
 
@@ -392,7 +379,7 @@ u8 OSGetLanguage(void) {
     return language;
 }
 
-void OSSetLanguage(u8 language) {
+static void OSSetLanguage(u8 language) {
     OSSram* sram = __OSLockSram();
     int unused;
 
@@ -404,14 +391,14 @@ void OSSetLanguage(u8 language) {
     __OSUnlockSram(1);
 }
 
-u8 __OSGetBootMode(void) {
+static u8 __OSGetBootMode(void) {
     OSSram* sram = __OSLockSram();
     u8 ntd = sram->ntd;
     __OSUnlockSram(0);
     return ntd & 0x80;
 }
 
-void __OSSetBootMode(u8 ntd) {
+static void __OSSetBootMode(u8 ntd) {
     OSSram* sram;
     int unused;
 
@@ -426,7 +413,7 @@ void __OSSetBootMode(u8 ntd) {
     __OSUnlockSram(1);
 }
 
-u32 OSGetEuRgb60Mode(void) {
+static u32 OSGetEuRgb60Mode(void) {
     OSSram* sram;
     u32 on;
 
@@ -436,7 +423,7 @@ u32 OSGetEuRgb60Mode(void) {
     return on;
 }
 
-void OSSetEuRgb60Mode(u32 on) {
+static void OSSetEuRgb60Mode(u32 on) {
 #if !DEBUG
     u32 padding[1];
 #endif
@@ -479,7 +466,7 @@ void OSSetWirelessID(s32 chan, u16 id) {
     __OSUnlockSramEx(FALSE);
 }
 
-u16 OSGetGbsMode(void) {
+static u16 OSGetGbsMode(void) {
     OSSramEx* sram;
     u16 mode;
 
@@ -489,7 +476,7 @@ u16 OSGetGbsMode(void) {
     return mode;
 }
 
-void OSSetGbsMode(u16 mode) {
+static void OSSetGbsMode(u16 mode) {
 #if !DEBUG
     u32 padding[1];
 #endif

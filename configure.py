@@ -1453,7 +1453,7 @@ config.libs = [
             Object(Matching, "revolution/os/OSMutex.c"),
             Object(Matching, "revolution/os/OSReboot.c"),
             Object(Matching, "revolution/os/OSReset.c"),
-            Object(NonMatching, "revolution/os/OSRtc.c"),
+            Object(Matching, "revolution/os/OSRtc.c"),
             Object(NonMatching, "revolution/os/OSSync.c"),
             Object(NonMatching, "revolution/os/OSThread.c"),
             Object(NonMatching, "revolution/os/OSTime.c"),
