@@ -72,15 +72,3 @@ void* OSAllocFromMEM1ArenaLo(u32 size, u32 align) {
     OSSetMEM1ArenaLo(arenaLo);
     return ptr;
 }
-
-void* OSAllocFromMEM1ArenaHi(u32 size, u32 align) {
-    void* ptr;
-    u8* arenaHi;
-
-    arenaHi = OSGetMEM1ArenaHi();
-    arenaHi = (u8*)TRUNC(arenaHi, align);
-    arenaHi -= size;
-    arenaHi = ptr = (void*)TRUNC(arenaHi, align);
-    OSSetMEM1ArenaHi(arenaHi);
-    return ptr;
-}

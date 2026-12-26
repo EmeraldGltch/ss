@@ -1438,7 +1438,7 @@ config.libs = [
             Object(Matching, "revolution/os/OS.c"),
             Object(Matching, "revolution/os/OSAlarm.c"),
             Object(Matching, "revolution/os/OSAlloc.c"),
-            Object(NonMatching, "revolution/os/OSArena.c"),
+            Object(Matching, "revolution/os/OSArena.c"),
             Object(NonMatching, "revolution/os/OSAudioSystem.c"),
             Object(NonMatching, "revolution/os/OSCache.c"),
             Object(NonMatching, "revolution/os/OSContext.c"),
