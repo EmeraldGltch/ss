@@ -9,12 +9,11 @@ static int FixedPitch;
 static ParseStringCallback ParseString;
 static u16 FontEncode = 0xFFFF;
 
-// prototypes
-static char* ParseStringS(u16 encode, const char* string, OSFontHeader** pfont, int* pfontCode);
-static char* ParseStringW(u16 encode, const char* string, OSFontHeader** pfont, int* pfontCode);
+char* ParseStringS(u16 encode, const char* string, OSFontHeader** pfont, int* pfontCode);
+char* ParseStringW(u16 encode, const char* string, OSFontHeader** pfont, int* pfontCode);
 
-static u16 HankakuToCode[]
-    = { 0x20C, 0x20D, 0x20E, 0x20F, 0x210, 0x211, 0x212, 0x213,
+static u16 HankakuToCode[] = { 
+        0x20C, 0x20D, 0x20E, 0x20F, 0x210, 0x211, 0x212, 0x213,
         0x214, 0x215, 0x216, 0x217, 0x218, 0x219, 0x21A, 0x21B,
         0x21C, 0x21D, 0x21E, 0x21F, 0x220, 0x221, 0x222, 0x223,
         0x224, 0x225, 0x226, 0x227, 0x228, 0x229, 0x22A, 0x22B,
@@ -40,8 +39,8 @@ static u16 HankakuToCode[]
         0x2A2, 0x2A3, 0x2A4, 0x2A5, 0x2A6, 0x2A7, 0x2A8, 0x2A9,
     };
 
-static u16 Zenkaku2Code[]
-    = { 0x000, 0x001, 0x002, 0x003, 0x004, 0x005, 0x006, 0x007,
+static u16 Zenkaku2Code[] = {
+        0x000, 0x001, 0x002, 0x003, 0x004, 0x005, 0x006, 0x007,
         0x008, 0x009, 0x00A, 0x00B, 0x00C, 0x00D, 0x00E, 0x00F,
         0x010, 0x011, 0x012, 0x013, 0x014, 0x015, 0x016, 0x017,
         0x018, 0x019, 0x01A, 0x01B, 0x01C, 0x01D, 0x01E, 0x01F,
@@ -207,13 +206,13 @@ static BOOL IsSjisTrailByte(u8 c) {
     return (0x40 <= c && c <= 0xFC) && (c != 0x7F);
 }
 
-static int GetFontCode(u16 encode, u16 code) {
+int GetFontCode(u16 encode, u16 code) {
     if (encode == OS_FONT_ENCODE_SJIS) {
-        if (code >= 0x20 && code <= 0xDF) {
+        if (code >= 0x20 && 0xDF >= code) {
             return HankakuToCode[code - 0x20];
         }
 
-        if (code > 0x889E && code <= 0x9872) {
+        if (code > 0x889E && 0x9872 >= code) {
             int i = ((code >> 8) - 0x88) * 188;
             int j = (code & 0xFF);
 
@@ -229,7 +228,7 @@ static int GetFontCode(u16 encode, u16 code) {
             return (i + j + 0x2BE);
         }
 
-        if (code >= 0x8140 && code < 0x879E) {
+        if (code >= 0x8140 && 0x879E > code) {
             int i  = ((code >> 8) - 0x81) * 188;
             int j = (code & 0xFF);
 
@@ -251,7 +250,7 @@ static int GetFontCode(u16 encode, u16 code) {
     return 0;
 }
 
-static void Decode(u8* s, u8* d) {
+void Decode(u8* s, u8* d) {
     int i;
     int j;
     int k;
@@ -319,14 +318,14 @@ static u32 GetFontSize(u8* buf) {
     return 0;
 }
 
-u16 OSGetFontEncode(void) {
+static inline u16 OSGetFontEncodeImpl(void) {
     if (FontEncode != 0xFFFF) {
         return FontEncode;
     }
 
     switch (*(int*)OSPhysicalToCached(0xCC)) {
     case VI_TV_FMT_NTSC:
-        FontEncode = (__VIRegs[VI_DTV_STAT] & 2) ? OS_FONT_ENCODE_SJIS : OS_FONT_ENCODE_ANSI;
+        FontEncode = (__VIRegs[55] & 2) ? OS_FONT_ENCODE_SJIS : OS_FONT_ENCODE_ANSI;
         break;
     case VI_TV_FMT_PAL:
     case VI_TV_FMT_MPAL:
@@ -343,10 +342,10 @@ u16 OSSetFontEncode(u16 encode) {
 
     ASSERTLINE(484, encode <= OS_FONT_ENCODE_MAX);
 
-    prev = OSGetFontEncode();
-    if (encode <= OS_FONT_ENCODE_MAX) {
+    prev = OSGetFontEncodeImpl();
+    if (encode <= OS_FONT_ENCODE_UTF32) {
         FontEncode = encode;
-        if (encode >= 3 && encode <= OS_FONT_ENCODE_MAX) {
+        if (encode >= 3 && OS_FONT_ENCODE_UTF32 >= encode) {
             ParseString = (ParseStringCallback)ParseStringW;
         }
     }
@@ -369,7 +368,7 @@ static void ReadROM(void* buf, int length, int offset) {
     }
 }
 
-static u32 ReadFont(void* img, u16 encode, void* fontData) {
+u32 ReadFont(void* img, u16 encode, void* fontData) {
     u32 size;
 #if !DEBUG
     u32 padding[1];
@@ -429,7 +428,7 @@ u32 OSLoadFont(OSFontHeader* fontData, void* tmp) {
     u16 encode;
     u32 size;
 
-    encode = OSGetFontEncode();
+    encode = OSGetFontEncodeImpl();
     switch (encode) {
     case 0:
         FontDataAnsi = fontData;
@@ -458,7 +457,7 @@ u32 OSLoadFont(OSFontHeader* fontData, void* tmp) {
     return size;
 }
 
-static char* ParseStringS(u16 encode, const char* string, OSFontHeader** pfont, int* pfontCode) {
+char* ParseStringS(u16 encode, const char* string, OSFontHeader** pfont, int* pfontCode) {
     OSFontHeader* font;
     u16 code = 0;
 
@@ -490,7 +489,7 @@ static char* ParseStringS(u16 encode, const char* string, OSFontHeader** pfont, 
     return (char*)string;
 }
 
-static char* ParseStringW(u16 encode, const char* string, OSFontHeader** pfont, int* pfontCode) {
+char* ParseStringW(u16 encode, const char* string, OSFontHeader** pfont, int* pfontCode) {
     OSFontHeader* font;
     u16 code = 0;
     u32 utf32 = 0;
@@ -566,7 +565,7 @@ char* OSGetFontTexel(const char* string, void* image, s32 pos, s32 stride, u32* 
     u8* colorIndex;
     u8* imageSrc;
 
-    encode = OSGetFontEncode();
+    encode = OSGetFontEncodeImpl();
     string = ParseString(encode, (char*)string, &font, &fontCode);
     colorIndex = &font->c0;
     ASSERTLINE(927, font->sheetFormat == GX_TF_I4);
@@ -606,141 +605,4 @@ char* OSGetFontTexel(const char* string, void* image, s32 pos, s32 stride, u32* 
     }
 
     return (char*)string;
-}
-
-static void ExpandFontSheet(OSFontHeader* font, u8* src, u8* dst) { 
-    int i;
-    u8* colorIndex = &font->c0;
-
-    if (font->sheetFormat == GX_TF_I4) {
-        for (i = (s32)(font->sheetFullSize) / 2 - 1; i >= 0; i--) {
-            dst[i * 2 + 0] =
-                colorIndex[src[i] >> 6 & 3] & 0xF0 | colorIndex[src[i] >> 4 & 3] & 0x0F;
-            dst[i * 2 + 1] =
-                colorIndex[src[i] >> 2 & 3] & 0xF0 | colorIndex[src[i] >> 0 & 3] & 0x0F;
-        }
-    } else if (font->sheetFormat == GX_TF_IA4) {
-        for (i = (s32)(font->sheetFullSize) / 4 - 1; i >= 0; i--) {
-            dst[i * 4 + 0] = colorIndex[src[i] >> 6 & 3];
-            dst[i * 4 + 1] = colorIndex[src[i] >> 4 & 3];
-            dst[i * 4 + 2] = colorIndex[src[i] >> 2 & 3];
-            dst[i * 4 + 3] = colorIndex[src[i] >> 0 & 3];
-        }
-    }
-
-    DCStoreRange(dst, font->sheetFullSize);
-}
-
-int OSInitFont(OSFontHeader* fontData) {
-    u16 encode;
-    u32 size;
-    void* tmp;
-    u8* img;
-
-    ASSERTLINE(919, (u32) fontData % 32 == 0);
-
-    encode = OSGetFontEncode();
-    switch (encode) {
-    case 0:
-        tmp = (void*)((u8*)fontData + 0x1D120);
-        FontDataAnsi = fontData;
-        size = ReadFont(tmp, 0, FontDataAnsi);
-        if (size == 0) {
-            return 0;
-        }
-
-        img = (u8*)FontDataAnsi + FontDataAnsi->sheetImage;
-        FontDataAnsi->sheetImage = OSRoundUp32B(FontDataAnsi->sheetImage);
-        ExpandFontSheet(FontDataAnsi, img, (u8*)FontDataAnsi + FontDataAnsi->sheetImage);
-        break;
-    case 1:
-        tmp = (void*)((u8*)fontData + 0xD3F00);
-        FontDataSjis = fontData;
-        size = ReadFont(tmp, 1, FontDataSjis);
-        if (size == 0) {
-            return 0;
-        }
-
-        img = (u8*)FontDataSjis + FontDataSjis->sheetImage;
-        FontDataSjis->sheetImage = OSRoundUp32B(FontDataSjis->sheetImage);
-        ExpandFontSheet(FontDataSjis, img, (u8*)FontDataSjis + FontDataSjis->sheetImage);
-        break;
-    case 3:
-    case 4:
-    case 5:
-        tmp = (void*)((u8*)fontData + 0xF4020);
-        FontDataAnsi = fontData;
-        size = ReadFont(tmp, 0, FontDataAnsi);
-        if (size == 0) {
-            return 0;
-        }
-
-        img = (u8*)FontDataAnsi + FontDataAnsi->sheetImage;
-        FontDataAnsi->sheetImage = OSRoundUp32B(FontDataAnsi->sheetImage);
-        ExpandFontSheet(FontDataAnsi, img, (u8*)FontDataAnsi + FontDataAnsi->sheetImage);
-
-        FontDataSjis = (OSFontHeader*)((u8*)FontDataAnsi + 0x20120);
-        size = ReadFont(tmp, 1, FontDataSjis);
-        if (size == 0) {
-            return 0;
-        }
-
-        img = (u8*)FontDataSjis + FontDataSjis->sheetImage;
-        FontDataSjis->sheetImage = OSRoundUp32B(FontDataSjis->sheetImage);
-        ExpandFontSheet(FontDataSjis, img, (u8*)FontDataSjis + FontDataSjis->sheetImage);
-        break;
-    case 2:
-    default:
-        break;
-    }
-
-    return 1;
-}
-
-char* OSGetFontTexture(const char* string, void** image, u32* x, u32* y, u32* width) {
-    OSFontHeader* font;
-    u16 encode;
-    int fontCode;
-    int sheet;
-    int numChars;
-    int row;
-    int column;
-
-    encode = OSGetFontEncode();
-    string = ParseString(encode, (char*)string, &font, &fontCode);
-    sheet = fontCode / (font->sheetColumn * font->sheetRow);
-    ((u32*)image)[0] = (u32)font + font->sheetImage + (font->sheetSize * sheet);
-    numChars = fontCode - (sheet * (font->sheetColumn * font->sheetRow)); 
-    row = numChars / font->sheetColumn;
-    column = numChars - (row * font->sheetColumn);
-    *x = column * font->cellWidth;
-    *y = row * font->cellHeight;
-
-    ASSERTLINE(1016, (u32) *image % 32 == 0);
-
-    if (width != 0) {
-        *width = ((u8*)font + font->widthTable)[fontCode];
-    }
-    return (char*)string;
-}
-
-char* OSGetFontWidth(const char* string, u32* width) {
-    OSFontHeader* font;
-    u16 encode;
-    int fontCode;
-
-    encode = OSGetFontEncode();
-    string = ParseString(encode, (char*)string, &font, &fontCode);
-    
-    if (width != 0) {
-        *width = ((u8*)font + font->widthTable)[fontCode];
-    }
-
-    return (char*)string;
-}
-
-int OSSetFontWidth(int fixed) {
-    int prev = FixedPitch;
-    FixedPitch = fixed;
-    return prev;
 }
