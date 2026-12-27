@@ -22,38 +22,25 @@
 
 #define EXI_0LENGTH_EXILENGTH_MASK 0xFFFFFFE0
 
-#ifdef SDK_AUG2010
 #define BUILD_DATE "Aug 23 2010"
 #if DEBUG
 #define BUILD_TIME "17:24:52"
 #else
-#define BUILD_TIME "17:33:06"
-#endif
-#elif SDK_SEP2006
-#define BUILD_DATE  "Sep 21 2006"
-#define BUILD_TIME "14:32:13"
+#define BUILD_TIME "17:30:08"
 #endif
 
-#ifdef SDK_AUG2010
 #if DEBUG
 const char* __EXIVersion = "<< RVL_SDK - EXI \tdebug build: "BUILD_DATE" "BUILD_TIME" (0x4302_145) >>";
 #else
 const char* __EXIVersion = "<< RVL_SDK - EXI \trelease build: "BUILD_DATE" "BUILD_TIME" (0x4302_145) >>";
 #endif
-#elif SDK_SEP2006
-const char* __EXIVersion = "<< RVL_SDK - EXI \trelease build: "BUILD_DATE" "BUILD_TIME" (0x4200_60422) >>";
-#else
-const char* __EXIVersion = "<< RVL_SDK - EXI \trelease build: Aug 23 2010 17:30:08 (0x4302_145) >>";
-#endif
 
 static EXIData Ecb[3];
 static u32 IDSerialPort1;
 
-// external functions
 extern void __OSEnableBarnacle(s32 chan, u32 dev);
 
-// prototypes
-u32 EXIClearInterrupts(s32 chan, int exi, int tc, int ext);
+static u32 EXIClearInterrupts(s32 chan, int exi, int tc, int ext);
 static int __EXIProbe(s32 chan);
 
 static void SetExiInterruptMask(s32 chan, EXIData* exi) {
@@ -100,7 +87,7 @@ static void CompleteTransfer(s32 chan) {
             if (exi->immLen != 0) {
                 len = exi->immLen;
                 buf = exi->immBuf;
-                data = __EXIRegs[(chan * 5) + 4];
+                data = EXI_CHAN_CTRL[chan].imm;
                 for(i = 0; i < len; i++) {
                     *buf++ = data >> ((3 - i) * 8);
                 }
@@ -141,12 +128,12 @@ int EXIImm(s32 chan, void* buf, s32 len, u32 type, EXICallback callback) {
         for(i = 0; i < len; i++) {
             data |= ((u8*)buf)[i] << ((3 - i) * 8);
         }
-        __EXIRegs[(chan * 5) + 4] = data;
+        EXI_CHAN_CTRL[chan].imm = data;
     }
 
     exi->immBuf = buf;
     exi->immLen = (type != 1) ? len : 0; 
-    __EXIRegs[(chan * 5) + 3] = (type << 2) | 1 | ((len - 1) << 4);
+    EXI_CHAN_CTRL[chan].cr = (type << 2) | 1 | ((len - 1) << 4);
     OSRestoreInterrupts(enabled);
     return 1;
 }
@@ -194,9 +181,9 @@ int EXIDma(s32 chan, void* buf, s32 len, u32 type, EXICallback callback) {
     }
 
     exi->state |= STATE_DMA;
-    __EXIRegs[(chan * 5) + 1] = (u32)buf & EXI_0LENGTH_EXILENGTH_MASK;
-    __EXIRegs[(chan * 5) + 2] = len;
-    __EXIRegs[(chan * 5) + 3] = (type * 4) | 3;
+    EXI_CHAN_CTRL[chan].dmaAddr = (void*)((u32)buf & EXI_0LENGTH_EXILENGTH_MASK);
+    EXI_CHAN_CTRL[chan].dmaLen = len;
+    EXI_CHAN_CTRL[chan].cr = (type * 4) | 3;
 
     OSRestoreInterrupts(enabled);
     return 1;
@@ -212,11 +199,11 @@ int EXISync(s32 chan) {
     ASSERTLINE(595, 0 <= chan && chan < MAX_CHAN);
 
     while ((exi->state & STATE_SELECTED)) {
-        if (!(__EXIRegs[(chan * 5) + 3] & 1)) {
+        if (!(EXI_CHAN_CTRL[chan].cr & 1)) {
             enabled = OSDisableInterrupts();
             if (exi->state & STATE_SELECTED) {
                 CompleteTransfer(chan);
-                if (__OSGetDIConfig() != 0xFF || (OSGetConsoleType() & 0xf0000000) == 0x20000000 || exi->immLen != 4 || (__EXIRegs[chan * 5] & 0x70) || (__EXIRegs[(chan * 5) + 4] != 0x01010000 && __EXIRegs[(chan * 5) + 4] != 0x05070000 && __EXIRegs[(chan * 5) + 4] != 0x04220001) || OS_DVD_DEVICE_CODE_ADDR == 0x8200) {
+                if (__OSGetDIConfig() != 0xFF || (OSGetConsoleType() & 0xf0000000) == 0x20000000 || exi->immLen != 4 || (EXI_CHAN_CTRL[chan].csr & 0x70) || (EXI_CHAN_CTRL[chan].imm != 0x01010000 && EXI_CHAN_CTRL[chan].imm != 0x05070000 && EXI_CHAN_CTRL[chan].imm != 0x04220001) || OS_DVD_DEVICE_CODE_ADDR == 0x8200) {
                     rc = 1;
                 }
             }
@@ -235,7 +222,7 @@ u32 EXIClearInterrupts(s32 chan, int exi, int tc, int ext) {
 
     ASSERTLINE(644, 0 <= chan && chan < MAX_CHAN);
 
-    cpr = prev = __EXIRegs[(chan * 5)];
+    cpr = prev = EXI_CHAN_CTRL[chan].csr;
     prev &= 0x7F5;
 
     if (exi != 0) {
@@ -250,7 +237,7 @@ u32 EXIClearInterrupts(s32 chan, int exi, int tc, int ext) {
         prev |= 0x800;
     }
 
-    __EXIRegs[(chan * 5)] = prev;
+    EXI_CHAN_CTRL[chan].csr = prev;
     return cpr;
 }
 
@@ -275,7 +262,7 @@ EXICallback EXISetExiCallback(s32 chan, EXICallback exiCallback) {
     return prev;
 }
 
-void EXIProbeReset() {
+static void EXIProbeReset() {
     OS_EXI_800030C0[0] = OS_EXI_800030C0[1] = 0;
     Ecb[0].idTime = Ecb[1].idTime = 0;
     __EXIProbe(0);
@@ -297,7 +284,7 @@ static int __EXIProbe(s32 chan) {
 
     rc = 1;
     enabled = OSDisableInterrupts();
-    cpr = __EXIRegs[(chan * 5)];
+    cpr = EXI_CHAN_CTRL[chan].csr;
 
     if (!(exi->state & STATE_ATTACHED)) {
         if (cpr & 0x800) {
@@ -328,7 +315,7 @@ static int __EXIProbe(s32 chan) {
     return rc;
 }
 
-int EXIProbe(s32 chan) {
+static int EXIProbe(s32 chan) {
     EXIData* exi = &Ecb[chan];
     int rc;
     u32 id;
@@ -341,7 +328,7 @@ int EXIProbe(s32 chan) {
     return rc;
 }
 
-s32 EXIProbeEx(s32 chan) {
+static s32 EXIProbeEx(s32 chan) {
     if (EXIProbe(chan)) {
         return 1;
     }
@@ -420,7 +407,7 @@ int EXIDetach(s32 chan) {
     return 1;
 }
 
-int EXISelectSD(s32 chan, u32 dev, u32 freq) {
+static int EXISelectSD(s32 chan, u32 dev, u32 freq) {
     EXIData* exi;
     u32 cpr;
     BOOL enabled;
@@ -439,10 +426,10 @@ int EXISelectSD(s32 chan, u32 dev, u32 freq) {
     }
 
     exi->state |= STATE_SELECTED;
-    cpr = __EXIRegs[(chan * 5)];
+    cpr = EXI_CHAN_CTRL[chan].csr;
     cpr &= 0x405;
     cpr |= freq * 0x10;
-    __EXIRegs[(chan * 5)] = cpr;
+    EXI_CHAN_CTRL[chan].csr = cpr;
 
     if (exi->state & STATE_ATTACHED) {
         switch (chan) {
@@ -478,10 +465,10 @@ int EXISelect(s32 chan, u32 dev, u32 freq) {
     }
 
     exi->state |= STATE_SELECTED;
-    cpr = __EXIRegs[(chan * 5)];
+    cpr = EXI_CHAN_CTRL[chan].csr;
     cpr &= 0x405;
     cpr |= (((1 << dev) << 7) | (freq * 0x10));
-    __EXIRegs[(chan * 5)] = cpr;
+    EXI_CHAN_CTRL[chan].csr = cpr;
 
     if (exi->state & STATE_ATTACHED) {
         switch (chan) {
@@ -513,8 +500,8 @@ int EXIDeselect(s32 chan) {
     }
 
     exi->state &= ~STATE_SELECTED;
-    cpr = __EXIRegs[(chan * 5)];
-    __EXIRegs[(chan * 5)] = cpr & 0x405;
+    cpr = EXI_CHAN_CTRL[chan].csr;
+    EXI_CHAN_CTRL[chan].csr = cpr & 0x405;
 
     if (exi->state & STATE_ATTACHED) {
         switch (chan) {
@@ -706,7 +693,7 @@ int EXIUnlock(s32 chan) {
     return 1;
 }
 
-u32 EXIGetState(s32 chan) {
+static u32 EXIGetState(s32 chan) {
     EXIData* exi;
 
     exi = &Ecb[chan];
@@ -785,7 +772,7 @@ s32 EXIGetID(s32 chan, u32 dev, u32* id) {
     return err ? 0 : 1;
 }
 
-s32 EXIGetType(s32 chan, u32 dev, u32* type) {
+static s32 EXIGetType(s32 chan, u32 dev, u32* type) {
     u32 _type;
     s32 probe;
 
@@ -828,7 +815,7 @@ s32 EXIGetType(s32 chan, u32 dev, u32* type) {
     }
 }
 
-char* EXIGetTypeString(u32 type) {
+static char* EXIGetTypeString(u32 type) {
     switch (type) {
     case EXI_MEMORY_CARD_59:
         return "Memory Card 59";

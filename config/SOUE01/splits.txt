@@ -3398,8 +3398,8 @@ revolution/os/__ppc_eabi_init.c:
 
 revolution/exi/EXIBios.c:
 	.text       start:0x803B05A0 end:0x803B1E98 align:16
-	.data       start:0x8055EA90 end:0x8055EAD8
-	.sdata      start:0x805749B0 end:0x805749B8
+	.data       start:0x8055EA90 end:0x8055EAD6
+	.sdata      start:0x805749B0 end:0x805749B4
 	.sbss       start:0x805760D0 end:0x805760D8
 	.bss        start:0x805E7B50 end:0x805E7C10
 
