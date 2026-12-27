@@ -3,11 +3,11 @@
 
 const u32 __EXIFreq = 4;
 
-s32 EXIGetConsoleType(void) {
+static s32 EXIGetConsoleType(void) {
     return 1;
 }
 
-void EXIWait(void) {
+static void EXIWait(void) {
     while (OS_DVD_DEVICE_CODE_ADDR == 0) {}
 }
 
@@ -53,7 +53,7 @@ BOOL EXIWriteReg(s32 chan, u32 dev, u32 exiCmd, void* reg, s32 size) {
     return !ret;
 }
 
-BOOL EXIReadRam(s32 chan, u32 dev, u32 exiCmd, void* buffer, s32 size, EXICallback callback) {
+static BOOL EXIReadRam(s32 chan, u32 dev, u32 exiCmd, void* buffer, s32 size, EXICallback callback) {
     BOOL ret = FALSE;
 
     ret |= !EXILock(chan, dev, NULL);
@@ -82,7 +82,7 @@ BOOL EXIReadRam(s32 chan, u32 dev, u32 exiCmd, void* buffer, s32 size, EXICallba
     return !ret;
 }
 
-BOOL EXIWriteRam(s32 chan, u32 dev, u32 exiCmd, void* buffer, s32 size, EXICallback callback) {
+static BOOL EXIWriteRam(s32 chan, u32 dev, u32 exiCmd, void* buffer, s32 size, EXICallback callback) {
     BOOL ret = FALSE;
 
     ret |= !EXILock(chan, dev, NULL);

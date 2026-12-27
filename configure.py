@@ -1471,7 +1471,7 @@ config.libs = [
             Object(Matching, "revolution/os/__ppc_eabi_init.c"),
             Object(NonMatching, "revolution/exi/EXIBios.c"),
             Object(Matching, "revolution/exi/EXIUart.c"),
-            Object(NonMatching, "revolution/exi/EXICommon.c"),
+            Object(Matching, "revolution/exi/EXICommon.c"),
             Object(NonMatching, "revolution/si/SIBios.c"),
             Object(NonMatching, "revolution/si/SISamplingRate.c"),
             Object(NonMatching, "revolution/vi/vi.c"),
