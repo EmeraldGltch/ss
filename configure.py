@@ -1470,7 +1470,7 @@ config.libs = [
             Object(Matching, "revolution/os/OSLaunch.c"),
             Object(Matching, "revolution/os/__ppc_eabi_init.c"),
             Object(NonMatching, "revolution/exi/EXIBios.c"),
-            Object(NonMatching, "revolution/exi/EXIUart.c"),
+            Object(Matching, "revolution/exi/EXIUart.c"),
             Object(NonMatching, "revolution/exi/EXICommon.c"),
             Object(NonMatching, "revolution/si/SIBios.c"),
             Object(NonMatching, "revolution/si/SISamplingRate.c"),

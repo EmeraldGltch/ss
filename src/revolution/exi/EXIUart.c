@@ -1,17 +1,16 @@
 #include <rvl/exi.h>
 #include <rvl/os.h>
 
-static s32 Chan;
-static u32 Dev;
-static u32 BarnacleEnabled;
-static u32 Enabled;
+s32 Chan;
+u32 Dev;
+u32 BarnacleEnabled;
+u32 Enabled;
 
-// prototypes
 int InitializeUART(void);
 int ReadUARTN(void);
 int WriteUARTN(void *buf, u32 len);
 
-static BOOL ProbeBarnacle(s32 chan, u32 dev, u32* revision) {
+BOOL ProbeBarnacle(s32 chan, u32 dev, u32* revision) {
     int err;
     u32 cmd;
 
@@ -86,7 +85,7 @@ void __OSEnableBarnacle(s32 chan, u32 dev) {
     }
 }
 
-int InitializeUART(void) {
+static int InitializeUART(void) {
     if (BarnacleEnabled == 0xA5FF005A) {
         return 0;
     }
@@ -102,7 +101,7 @@ int InitializeUART(void) {
     return 0;
 }
 
-int ReadUARTN(void) {
+static int ReadUARTN(void) {
     return 4;
 }
 
@@ -122,7 +121,7 @@ static int QueueLength(void) {
     return 0x10 - (cmd >> 0x18);
 }
 
-int WriteUARTN(void *buf, u32 len) {
+static int WriteUARTN(void *buf, u32 len) {
     u32 cmd;
     s32 xLen;
     int qLen;
