@@ -3426,7 +3426,7 @@ revolution/si/SISamplingRate.c:
 revolution/vi/vi.c:
 	.text       start:0x803B34A0 end:0x803B5EF0 align:16
 	.data       start:0x8055EBE0 end:0x8055F138
-	.sdata      start:0x805749C0 end:0x805749E0
+	.sdata      start:0x805749C0 end:0x805749DD
 	.sbss       start:0x80576100 end:0x805761B0
 	.bss        start:0x805E7E30 end:0x805E7FA0
 

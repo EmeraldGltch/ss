@@ -19,31 +19,19 @@
 #define VI_ASSERTMSGLINE2(line, cond, msg, arg1, arg2) (void)0
 #endif
 
-// extern
 extern DVDCommandBlock __DVDStopMotorCommandBlock;
 
-#ifdef SDK_AUG2010
 #define BUILD_DATE "Aug 23 2010"
 #if DEBUG
 #define BUILD_TIME "17:27:58"
 #else
-#define BUILD_TIME "17:33:06"
-#endif
-#elif SDK_SEP2006
-#define BUILD_DATE  "Sep 21 2006"
-#define BUILD_TIME "14:32:13"
+#define BUILD_TIME "17:33:19"
 #endif
 
-#ifdef SDK_AUG2010
 #if DEBUG
 const char* __VIVersion = "<< RVL_SDK - VI \tdebug build: "BUILD_DATE" "BUILD_TIME" (0x4302_145) >>";
 #else
 const char* __VIVersion = "<< RVL_SDK - VI \trelease build: "BUILD_DATE" "BUILD_TIME" (0x4302_145) >>";
-#endif
-#elif SDK_SEP2006
-const char* __VIVersion = "<< RVL_SDK - VI \trelease build: "BUILD_DATE" "BUILD_TIME" (0x4200_60422) >>";
-#else
-const char* __VIVersion = "<< RVL_SDK - VI \trelease build: Aug 23 2010 17:33:19 (0x4302_145) >>";
 #endif
 
 typedef struct {
@@ -321,7 +309,7 @@ static int VISetRegs(void) {
     return 0;
 }
 
-static void __VIRetraceHandler(s16 unused, OSContext* context) {
+void __VIRetraceHandler(s16 unused, OSContext* context) {
     OSContext exceptionContext;
     u16 reg;
     u32 inter = 0;
@@ -635,7 +623,7 @@ VIRetraceCallback VISetPostRetraceCallback(VIRetraceCallback cb) {
     return oldcb;
 }
 
-timing_s* __VISetExtraTiming(timing_s* t) {
+static timing_s* __VISetExtraTiming(timing_s* t) {
     timing_s* old = timingExtra;
 
     timingExtra = t;
@@ -643,7 +631,7 @@ timing_s* __VISetExtraTiming(timing_s* t) {
 }
 
 #pragma dont_inline on
-static timing_s* getTiming(VITVMode mode) {
+timing_s* getTiming(VITVMode mode) {
     switch (mode) {
     case VI_TVMODE_NTSC_INT:        return &timing[0];
     case VI_TVMODE_NTSC_DS:         return &timing[1];
@@ -982,7 +970,7 @@ static void calcFbbs(u32 bufAddr, u16 panPosX, u16 panPosY, u8 wordPerLine, VIXf
     *bfbb &= 0x3FFFFFFF;
 }
 
-static void setFbbRegs(SomeVIStruct* HorVer, u32* tfbb, u32* bfbb, u32* rtfbb, u32* rbfbb) {
+void setFbbRegs(SomeVIStruct* HorVer, u32* tfbb, u32* bfbb, u32* rtfbb, u32* rbfbb) {
     u32 shifted;
 
     calcFbbs(HorVer->bufAddr, HorVer->PanPosX, HorVer->AdjustedPanPosY, HorVer->wordPerLine, HorVer->FBMode, HorVer->AdjustedDispPosY, tfbb, bfbb);
@@ -1024,7 +1012,7 @@ static void setFbbRegs(SomeVIStruct* HorVer, u32* tfbb, u32* bfbb, u32* rtfbb, u
     }
 }
 
-static void setHorizontalRegs(timing_s* tm, u16 dispPosX, u16 dispSizeX) {
+void setHorizontalRegs(timing_s* tm, u16 dispPosX, u16 dispSizeX) {
     u32 hbe;
     u32 hbs;
     u32 hbeLo;
@@ -1052,7 +1040,7 @@ static void setHorizontalRegs(timing_s* tm, u16 dispPosX, u16 dispSizeX) {
     MARK_CHANGED(4);
 }
 
-static void setVerticalRegs(u16 dispPosY, u16 dispSizeY, u8 equ, u16 acv, u16 prbOdd, u16 prbEven, u16 psbOdd, u16 psbEven, BOOL black) {
+void setVerticalRegs(u16 dispPosY, u16 dispSizeY, u8 equ, u16 acv, u16 prbOdd, u16 prbEven, u16 psbOdd, u16 psbEven, BOOL black) {
     u16 actualPrbOdd;
     u16 actualPrbEven;
     u16 actualPsbOdd;
@@ -1218,12 +1206,12 @@ void VIConfigure(const GXRenderModeObj* rm) {
         regClksel = (((u32)(regClksel)) & ~0x00000001);
     }
 
-    OLD_SET_REG_FIELD(2726, regDspCfg, 1, 3, HorVer.threeD);
+    regDspCfg = (regDspCfg & ~0x00000008) | (HorVer.threeD << 3);
 
     if ((HorVer.tv == VI_TV_FMT_PAL) || (HorVer.tv == VI_TV_FMT_MPAL) || (HorVer.tv == 3)) {
-        OLD_SET_REG_FIELD(2730, regDspCfg, 2, 8, HorVer.tv);
+        regDspCfg = (regDspCfg & ~0x00000300) | (HorVer.tv << 8);
     } else {
-        regDspCfg = (((u32)(regDspCfg)) & ~0x00000300);
+        regDspCfg &= ~0x00000300;
     }
 
     regs[1] = regDspCfg;
@@ -1311,7 +1299,7 @@ void VISetNextFrameBuffer(void* fb) {
     OSRestoreInterrupts(enabled);
 }
 
-void* VIGetNextFrameBuffer(void) {
+static void* VIGetNextFrameBuffer(void) {
     return *(void**)(&NextBufAddr);
 }
 
@@ -1319,7 +1307,7 @@ void* VIGetCurrentFrameBuffer(void) {
     return *(void**)(&CurrBufAddr);
 }
 
-void VISetNextRightFrameBuffer(void* fb) {
+static void VISetNextRightFrameBuffer(void* fb) {
     BOOL enabled;
 
     ASSERTMSGLINEV(2284, ((u32)fb & 0x1F) == 0,
@@ -1343,7 +1331,7 @@ void VISetBlack(BOOL black) {
     OSRestoreInterrupts(enabled);
 }
 
-void VISet3D(BOOL threeD) {
+static void VISet3D(BOOL threeD) {
     BOOL enabled;
     u32 reg;
 
@@ -1444,7 +1432,7 @@ u32 VIGetTvFormat(void) {
     return format;
 }
 
-u32 VIGetScanMode(void) {
+static u32 VIGetScanMode(void) {
     u32 scanMode;
     BOOL enabled = OSDisableInterrupts();
 
@@ -1469,7 +1457,7 @@ u32 VIGetDTVStatus(void) {
     return dtvStatus & 1;
 }
 
-void __VISetAdjustingValues(s16 x, s16 y) {
+static void __VISetAdjustingValues(s16 x, s16 y) {
     BOOL enabled;
     timing_s* tm;
 
@@ -1487,7 +1475,7 @@ void __VISetAdjustingValues(s16 x, s16 y) {
     OSRestoreInterrupts(enabled);
 }
 
-void __VIGetAdjustingValues(s16* x, s16* y) {
+static void __VIGetAdjustingValues(s16* x, s16* y) {
     BOOL enabled;
 
     enabled = OSDisableInterrupts();
@@ -1497,7 +1485,7 @@ void __VIGetAdjustingValues(s16* x, s16* y) {
 }
 
 // DEBUG NONMATCHING - wrong reg use, equivalent
-void __VIEnableRawPositionInterrupt(s16 x, s16 y, void (*callback)(s16, s16)) {
+static void __VIEnableRawPositionInterrupt(s16 x, s16 y, void (*callback)(s16, s16)) {
     BOOL enabled;
     u32 halfLine;
     u32 halfLineOff;
@@ -1529,7 +1517,7 @@ void __VIEnableRawPositionInterrupt(s16 x, s16 y, void (*callback)(s16, s16)) {
     OSRestoreInterrupts(enabled);
 }
 
-void (*__VIDisableRawPositionInterrupt())(s16, s16) {
+static void (*__VIDisableRawPositionInterrupt())(s16, s16) {
     BOOL enabled;
     void (*old)(s16, s16);
 
@@ -1602,13 +1590,13 @@ void __VIDisplayPositionToXY(u32 hct, u32 vct, s16* x, s16* y) {
     *x = (s16)(hct - 1);
 }
 
-void __VIGetCurrentPosition(s16* x, s16* y) {
+static void __VIGetCurrentPosition(s16* x, s16* y) {
     u32 hcount, vcount;
     GetCurrentDisplayPosition(&hcount, &vcount);
     __VIDisplayPositionToXY(hcount, vcount, x, y);
 }
 
-void __VISetLatchMode(u32 mode) {
+static void __VISetLatchMode(u32 mode) {
     u32 reg;
 
     reg = __VIRegs[1];
@@ -1618,7 +1606,7 @@ void __VISetLatchMode(u32 mode) {
 }
 
 #pragma dont_inline on
-int __VIGetLatch0Position(s16* px, s16* py) {
+static int __VIGetLatch0Position(s16* px, s16* py) {
     u32 hcount;
     u32 vcount;
 
@@ -1637,7 +1625,7 @@ int __VIGetLatch0Position(s16* px, s16* py) {
 #pragma dont_inline reset
 
 #pragma dont_inline on
-int __VIGetLatch1Position(s16* px, s16* py) {
+static int __VIGetLatch1Position(s16* px, s16* py) {
     u32 hcount;
     u32 vcount;
 
@@ -1655,7 +1643,7 @@ int __VIGetLatch1Position(s16* px, s16* py) {
 }
 #pragma dont_inline reset
 
-int __VIGetLatchPosition(u32 port, s16* px, s16* py) {
+static int __VIGetLatchPosition(u32 port, s16* px, s16* py) {
     if (port == 0) {
         return __VIGetLatch0Position(px, py);
     } else {
@@ -1679,21 +1667,54 @@ BOOL VIEnableDimming(BOOL enable) {
     return old;
 }
 
+BOOL VISetTimeToDimming(VITimeToDIM time) {
+    BOOL old = g_current_time_to_dim;
+    g_current_time_to_dim = time;
+
+    if (VIGetTvFormat() == VI_TV_FMT_PAL) {
+        switch (g_current_time_to_dim) {
+        case VI_DM_10M:
+            NEW_TIME_TO_DIMMING = 30000;
+            break;
+        case VI_DM_15M:
+            NEW_TIME_TO_DIMMING = 45000;
+            break;
+        default:
+            NEW_TIME_TO_DIMMING = 15000;
+            break;
+        }
+    } else {
+        switch (g_current_time_to_dim) {
+        case VI_DM_10M:
+            NEW_TIME_TO_DIMMING = 36000;
+            break;
+        case VI_DM_15M:
+            NEW_TIME_TO_DIMMING = 54000;
+            break;
+        default:
+            NEW_TIME_TO_DIMMING = 18000;
+            break;
+        }
+    }
+
+    return old;
+}
+
 BOOL VIResetDimmingCount() {
     return __VIResetDev0Idle();
 }
 
-BOOL VIResetRFIdle() {
+static BOOL VIResetRFIdle() {
     return __VIResetRFIdle();
 }
 
-BOOL VIEnableDVDStopMotor(BOOL enable) {
+static BOOL VIEnableDVDStopMotor(BOOL enable) {
     BOOL old = __VIDVDStopFlag_Enable;
     __VIDVDStopFlag_Enable = enable;
     return old;
 }
 
-BOOL __VIResetSIIdle() {
+static BOOL __VIResetSIIdle() {
     __VIDimmingFlag_SI_IDLE = 0;
     return TRUE;
 }
@@ -1703,7 +1724,7 @@ BOOL __VIResetRFIdle() {
     return TRUE;
 }
 
-BOOL __VIResetDev0Idle() {
+static BOOL __VIResetDev0Idle() {
     __VIDimmingFlag_DEV_IDLE[0] = 0;
     return TRUE;
 }
