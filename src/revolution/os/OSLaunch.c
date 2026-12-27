@@ -29,7 +29,7 @@ void __OSRelaunchTitle(u32 resetCode) {
     }
 
     tik = (ESTicketView*)(OSAllocFromMEM1ArenaLo)(OSRoundUp32B(sizeof(ESTicketView)), 32);
-    if (tik == NULL) {
+    if (tik == (ESTicketView*)NULL) {
         __OSReturnToMenuForError();
     }
 
@@ -43,7 +43,7 @@ void __OSRelaunchTitle(u32 resetCode) {
         }
 
         tmp = (ESTicketView*)OSAllocFromMEM1ArenaLo(OSRoundUp32B(ticketCnt * sizeof(ESTicketView)), 32);
-        if (tmp == NULL) {
+        if (tmp == (ESTicketView*)NULL) {
             __OSReturnToMenuForError();
         }
 
