@@ -146,7 +146,7 @@ static void __VISetOverSampling(VIBool os) {
     WaitMicroTime(2);
 }
 
-void __VISetVolume(u8 volumeL, u8 volumeR) {
+static void __VISetVolume(u8 volumeL, u8 volumeR) {
     u8 buffer[3];
     buffer[0] = 0x71;
     buffer[1] = volumeL;
@@ -184,7 +184,7 @@ void __VISetYUVSEL(VIBool outsel) {
     WaitMicroTime(2);
 }
 
-void __VISetTiming(VITiming timing) {
+static void __VISetTiming(VITiming timing) {
     u8 buffer[2];
 
     buffer[0] = 0x0;
@@ -201,7 +201,7 @@ void __VISetFilter4EURGB60(VIBool enable) {
     WaitMicroTime(2);
 }
 
-void __VISetVBICtrl(VIBool cgms, VIBool wss, VIBool cc) {
+static void __VISetVBICtrl(VIBool cgms, VIBool wss, VIBool cc) {
     u8 buffer[2];
 
     buffer[0] = 0x2;
@@ -216,6 +216,12 @@ static u8 __wd2 = 0xFF;
 
 void __VISetCGMS(void) {
     u8 buffer[3];
+
+    // These two strings don't really belong here, and this is a kind of sketchy fix to make sure
+    // that they're properly included during compilation. If possible, search for a better solution.
+    static char UnkString1[] = "vi3in1.c";
+    static char UnkString2[0x7C] = "VISetCGMS(): Tried to set APS Trigger bit(WORD2[3:2]) \nwhen the scan is progressive in DTV mode, which is forbidden\n";
+    
     buffer[0] = 5;
     buffer[1] = (u8)(((__wd1 & 0xF) << 2) | (__wd0 & 3));
     buffer[2] = __wd2;
@@ -223,16 +229,11 @@ void __VISetCGMS(void) {
     WaitMicroTime(2);
 }
 
-void __VISetCGMSClear(void) {
+static void __VISetCGMSClear(void) {
     __wd0 = 0;
     __wd1 = 0;
     __wd2 = 0;
     __VISetCGMS();
-}
-
-// NOTE: function doesn't exist in TP debug, needed for string data
-void VISetCGMS(void) {
-    OSReport("VISetCGMS(): Tried to set APS Trigger bit(WORD2[3:2]) \nwhen the scan is progressive in DTV mode, which is forbidden\n");
 }
 
 static u8 __gp1 = 0xFF;
@@ -249,7 +250,7 @@ void __VISetWSS(void) {
     WaitMicroTime(2);
 }
 
-void VISetWSS(u8 gp1, u8 gp2, u8 gp3, u8 gp4) {
+static void VISetWSS(u8 gp1, u8 gp2, u8 gp3, u8 gp4) {
     if ((__gp1 == gp1) && (__gp2 == gp2) && (__gp3 == gp3) && (__gp4 == gp4)) {
         return;
     }
@@ -278,7 +279,7 @@ void __VISetClosedCaption(void) {
     WaitMicroTime(2);
 }
 
-void VISetClosedCaption(u8 cc1, u8 cc2, u8 cc3, u8 cc4) {
+static void VISetClosedCaption(u8 cc1, u8 cc2, u8 cc3, u8 cc4) {
     if ((__cc1 == cc1) && (__cc2 == cc2) && (__cc3 == cc3) && (__cc4 == cc4)) {
         return;
     }
@@ -291,7 +292,7 @@ void VISetClosedCaption(u8 cc1, u8 cc2, u8 cc3, u8 cc4) {
     Vdac_Flag_Changed |= 4;
 }
 
-void __VISetMacrovisionImm(VIMacroVisionObj* mparam) {
+static void __VISetMacrovisionImm(VIMacroVisionObj* mparam) {
     u8 i;
     u8 buffer[27];
 
@@ -397,7 +398,7 @@ void __VISetGamma(void) {
     __VISetGammaImm(&gammaSet[__gamma]);
 }
 
-void VISetGamma(VIGamma gamma) {
+static void VISetGamma(VIGamma gamma) {
     if (__gamma != gamma) {
         __gamma = gamma;
         Vdac_Flag_Changed |= 0x10;
@@ -406,7 +407,7 @@ void VISetGamma(VIGamma gamma) {
 
 static VIBool __filter = 0xFF;
 
-void __VISetTrapFilterImm(VIBool filter) {
+static void __VISetTrapFilterImm(VIBool filter) {
     u8 buffer[2];
     buffer[0] = 0x3;
 
@@ -434,7 +435,7 @@ void __VISetTrapFilter(void) {
     WaitMicroTime(2);
 }
 
-void VISetTrapFilter(VIBool filter) {
+static void VISetTrapFilter(VIBool filter) {
     if (__filter == filter) {
         return;
     }
@@ -461,7 +462,7 @@ void __VISetRGBOverDrive(void) {
     }
 }
 
-void VISetRGBOverDrive(VIOverDrive level) {
+static void VISetRGBOverDrive(VIOverDrive level) {
     if (__level == level) {
         return;
     }
