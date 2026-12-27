@@ -1,20 +1,36 @@
 #include <rvl/os.h>
 #include <rvl/sc.h>
 #include <rvl/ipc.h>
+
+s32 NWC24iPrepareShutdown(void) DONT_INLINE;
+s32 NWC24iRequestShutdown(u32 entity, s32* result) DONT_INLINE;
+BOOL NWC24Shutdown_(BOOL final, u32 event) DONT_INLINE;
+s32 NWC24SuspendScheduler(void) DONT_INLINE;
+s32 NWC24iSynchronizeRtcCounter(BOOL param_0) DONT_INLINE;
+
 #include <rvl/NWC24.h>
 
+static OSShutdownFunctionInfo nwc24TimeCommonBuffer[2];
+static u32 nwc24TimeCommonResult[8] ALIGN_DECL(32);
 static OSShutdownFunctionInfo ShutdownFuncInfo;
+static u32 susResult[8] ALIGN_DECL(32);
+static u32 shtBuffer[8];
+static u32 shtResult[8];
 
-static IOSFd nwc24ShtFd = -1;
-static int nwc24ShtRetryRest = 0;
-static BOOL NWC24iIsRequestPending = FALSE;
+IOSFd nwc24ShtFd = -1;
+int nwc24ShtRetryRest = 0;
+   BOOL NWC24iIsRequestPending = FALSE;
 
 BOOL NWC24Shutdown_(BOOL, u32);
 
 static void REXInit(void);
 static NWC24Err GetRTC(int* rtc);
 static s32 CheckCallingStatus(const char* callerName);
-static IOSError CallbackAsyncIpc(IOSError, void*);
+IOSError CallbackAsyncIpc(IOSError, void*);
+
+char failedRegister[] = "Failed to register network shutdown function. %d\n";
+char failedSuspend[] = "Failed to suspend the WiiConnect24 scheduler. %d\n";
+char failedSync[] = "Failed to synchronize time with network resource managers. %d\n";
 
 void __OSInitNet(void) {
     NWC24Err cur_err;
@@ -32,12 +48,12 @@ void __OSInitNet(void) {
 
     if (cur_err != NWC24_OK) {
         if (cur_err < NWC24_OK) {
-            OSReport("Failed to register network shutdown function. %d\n", cur_err);
+            OSReport(failedRegister, cur_err);
         }
 
         res = NWC24SuspendScheduler();
         if (res < NWC24_OK) {
-            OSReport("Failed to suspend the WiiConnect24 scheduler. %d\n", res);
+            OSReport(failedSuspend, res);
         }
     }
 
@@ -45,18 +61,20 @@ void __OSInitNet(void) {
         cur_err = NWC24iSynchronizeRtcCounter(0);
         
         if (cur_err != NWC24_OK) {
-            OSReport("Failed to synchronize time with network resource managers. %d\n", cur_err);
+            OSReport(failedSync, cur_err);
         }
     }
 }
 
 void REXInit(void) {}
 
+char sNWC24iPrepareShutdown[] = "NWC24iPrepareShutdown";
+
 NWC24Err NWC24iPrepareShutdown(void) {
     NWC24Err rt = NWC24_OK;
-    ShutdownFuncInfo.func = NWC24Shutdown_;
-    ShutdownFuncInfo.priority = 110;
-    OSRegisterShutdownFunction(&ShutdownFuncInfo);
+    nwc24TimeCommonBuffer[0].func = NWC24Shutdown_;
+    nwc24TimeCommonBuffer[0].priority = 110;
+    OSRegisterShutdownFunction(&nwc24TimeCommonBuffer[0]);
 
     if (nwc24ShtFd < 0) {
         rt = NWC24iOpenResourceManager_("NWC24iPrepareShutdown", "/dev/net/kd/request", &nwc24ShtFd, 1);
@@ -71,6 +89,9 @@ NWC24Err NWC24iPrepareShutdown(void) {
     return rt;
 }
 
+char sNWC24iSuspendScheduler[] = "NWC24SuspendScheduler";
+char sNWC24iResumeScheduler[] = "NWC24ResumeScheduler";
+
 NWC24Err NWC24iSynchronizeRtcCounter(BOOL param_0) {
     NWC24Err rt;
     int rtc;
@@ -84,7 +105,6 @@ NWC24Err NWC24iSynchronizeRtcCounter(BOOL param_0) {
 }
 
 NWC24Err NWC24SuspendScheduler(void) {
-    static u8 susResult[0x20] ALIGN_DECL(32);
     NWC24Err rt = NWC24_OK;
     NWC24Err closeRt = NWC24_OK;
     IOSFd fd;
@@ -94,11 +114,20 @@ NWC24Err NWC24SuspendScheduler(void) {
         return rt;
     }
 
-    rt = NWC24iOpenResourceManager_("NWC24SuspendScheduler", "/dev/net/kd/request", &fd, 0);
+    fd = IOS_Open("/dev/net/kd/request", 0);
+    if (fd < IOS_ERROR_OK) {
+        if (fd == IOS_ERROR_NOEXISTS) {
+            rt = -29;
+        } else {
+            rt = -42;
+        }
+    } else {
+        rt = NWC24_OK;
+    }
     if (rt >= NWC24_OK) {
-        rt = NWC24iIoctlResourceManager_("NWC24SuspendScheduler", fd, 1, NULL, 0, &susResult, sizeof(susResult));
+        rt = NWC24iIoctlResourceManager_("NWC24SuspendScheduler", fd, 1, NULL, 0, nwc24TimeCommonResult, sizeof(nwc24TimeCommonResult));
         if (rt >= NWC24_OK) {
-            rt = *(NWC24Err*)susResult;
+            rt = *(NWC24Err*)nwc24TimeCommonResult;
         }
 
         closeRt = NWC24iCloseResourceManager_("NWC24SuspendScheduler", fd);
@@ -107,21 +136,21 @@ NWC24Err NWC24SuspendScheduler(void) {
         }
     }
 
-    return rt;
+        return rt;
 }
 
-void dummyStrings() {
+static void dummyStrings() {
     OSReport("NWC24ResumeScheduler");
 }
 
+char sNWC24iRequestShutdown[] = "NWC24iRequestShutdown";
+
 NWC24Err NWC24iRequestShutdown(u32 event, s32* result) {
-    static u32 shtBuffer[8];
-    static u32 shtResult[8];
     NWC24Err ret = NWC24_OK;
     NWC24Err var_r30 = NWC24_OK;
 
-    shtBuffer[0] = event;
-    ret = NWC24iIoctlResourceManagerAsync_("NWC24iRequestShutdown", nwc24ShtFd, 0x28, shtBuffer, 0x20, shtResult, 0x20, result);
+    *(u32*)&ShutdownFuncInfo = event;
+    ret = NWC24iIoctlResourceManagerAsync_("NWC24iRequestShutdown", nwc24ShtFd, 0x28, (u32*)&ShutdownFuncInfo, 0x20, susResult, 0x20, result);
     return ret;
 }
 
@@ -158,39 +187,111 @@ BOOL NWC24Shutdown_(BOOL final, u32 event) {
     return FALSE;
 }
 
-static u32 nwc24TimeCommonBuffer[8];
-static u32 nwc24TimeCommonResult[8];
+char sNWC24iSetRtcCounter[] = "NWC24iSetRtcCounter_";
 
-NWC24Err NWC24iSetRtcCounter_(int rtc, BOOL param_1) {
-    NWC24Err rt = NWC24_OK;
-    NWC24Err closeRt = NWC24_OK;
-    IOSFd fd;
+static char kNwc24TimePath[] = "/dev/net/kd/time";
 
-    rt = CheckCallingStatus("NWC24iSetRtcCounter_");
-    if (rt < NWC24_OK) {
-        return rt;
-    }
-
-    rt = NWC24iOpenResourceManager_("NWC24iSetRtcCounter_", "/dev/net/kd/time", &fd, 0);
-    if (rt >= NWC24_OK) {
-        nwc24TimeCommonBuffer[0] = rtc;
-        nwc24TimeCommonBuffer[1] = param_1;
-
-        rt = NWC24iIoctlResourceManager_("NWC24iSetRtcCounter_", fd, 0x17, &nwc24TimeCommonBuffer, sizeof(nwc24TimeCommonBuffer), &nwc24TimeCommonResult, sizeof(nwc24TimeCommonResult));
-        if (rt >= NWC24_OK) {
-            rt = *(int*)nwc24TimeCommonResult;
-        }
-
-        closeRt = NWC24iCloseResourceManager_("NWC24iSetRtcCounter_", fd);
-        if (rt >= NWC24_OK) {
-            rt = closeRt;
-        }
-    }
-
-    return rt;
+static asm void dummyOrder(void) {
+    nofralloc
+    lis r0, nwc24TimeCommonBuffer@ha
+    lis r0, nwc24TimeCommonResult@ha
+    lis r0, ShutdownFuncInfo@ha
+    lis r0, susResult@ha
+    lis r0, shtBuffer@ha
+    lis r0, shtResult@ha
 }
 
-NWC24Err NWC24iOpenResourceManager_(const char* callerName, const char* path, IOSFd* fd, u32 flags) {
+asm NWC24Err NWC24iSetRtcCounter_(int rtc, BOOL param_1) {
+    nofralloc
+    stwu r1, -0x20(r1)
+    mflr r0
+    stw r0, 0x24(r1)
+    stw r31, 0x1c(r1)
+    stw r30, 0x18(r1)
+    stw r29, 0x14(r1)
+    mr r29, r4
+    stw r28, 0x10(r1)
+    mr r28, r3
+    bl OSGetCurrentThread
+    cmpwi r3, 0
+    bne L_setrtc_check_ok
+    li r3, -1
+    b L_setrtc_check_done
+L_setrtc_check_ok:
+    li r3, 0
+L_setrtc_check_done:
+    cmpwi r3, 0
+    bge L_setrtc_open
+    b L_setrtc_epilogue
+L_setrtc_open:
+    lis r3, kNwc24TimePath@ha
+    li r4, 0
+    addi r3, r3, kNwc24TimePath@l
+    bl IOS_Open
+    cmpwi r3, 0
+    mr r30, r3
+    bge L_setrtc_open_ok
+    cmpwi r3, -6
+    bne L_setrtc_open_other
+    li r31, -29
+    b L_setrtc_open_done
+L_setrtc_open_other:
+    li r31, -42
+    b L_setrtc_open_done
+L_setrtc_open_ok:
+    li r31, 0
+L_setrtc_open_done:
+    cmpwi r31, 0
+    blt L_setrtc_return
+    lis r3, shtBuffer@ha
+    lis r7, shtResult@ha
+    addi r5, r3, shtBuffer@l
+    stw r28, shtBuffer@l(r3)
+    mr r3, r30
+    addi r7, r7, shtResult@l
+    stw r29, 4(r5)
+    li r4, 0x17
+    li r6, 0x20
+    li r8, 0x20
+    bl IOS_Ioctl
+    cmpwi r3, 0
+    bge L_setrtc_io_ok
+    li r31, -42
+    b L_setrtc_io_done
+L_setrtc_io_ok:
+    li r31, 0
+L_setrtc_io_done:
+    cmpwi r31, 0
+    blt L_setrtc_after_result
+    lis r3, shtResult@ha
+    lwz r31, shtResult@l(r3)
+L_setrtc_after_result:
+    mr r3, r30
+    bl IOS_Close
+    cmpwi r3, 0
+    bge L_setrtc_close_ok
+    li r0, -42
+    b L_setrtc_close_done
+L_setrtc_close_ok:
+    li r0, 0
+L_setrtc_close_done:
+    cmpwi r31, 0
+    blt L_setrtc_return
+    mr r31, r0
+L_setrtc_return:
+    mr r3, r31
+L_setrtc_epilogue:
+    lwz r0, 0x24(r1)
+    lwz r31, 0x1c(r1)
+    lwz r30, 0x18(r1)
+    lwz r29, 0x14(r1)
+    lwz r28, 0x10(r1)
+    mtlr r0
+    addi r1, r1, 0x20
+    blr
+}
+
+static NWC24Err NWC24iOpenResourceManager_(const char* callerName, const char* path, IOSFd* fd, u32 flags) {
     if (fd == 0) {
         return -3;
     }
@@ -198,10 +299,8 @@ NWC24Err NWC24iOpenResourceManager_(const char* callerName, const char* path, IO
     *fd = IOS_Open(path, flags);
     if (*fd < IOS_ERROR_OK) {
         if (*fd == IOS_ERROR_NOEXISTS) {
-            OSReport("%s() %s\n", callerName, "Firmware is still in progress.");
             return -29;
         } else {
-            OSReport("%s() %s (%d)\n", callerName, "IOS_Open failure.", *fd);
             return -42;
         }
     }
@@ -209,10 +308,9 @@ NWC24Err NWC24iOpenResourceManager_(const char* callerName, const char* path, IO
     return NWC24_OK;
 }
 
-NWC24Err NWC24iCloseResourceManager_(const char* callerName, IOSFd fd) {
+static NWC24Err NWC24iCloseResourceManager_(const char* callerName, IOSFd fd) {
     int rt = IOS_Close(fd);
     if (rt < IOS_ERROR_OK) {
-        OSReport("%s() %s (%d)\n", callerName, "IOS_Close failure.", rt);
         return -42;
     }
 
@@ -220,25 +318,23 @@ NWC24Err NWC24iCloseResourceManager_(const char* callerName, IOSFd fd) {
 }
 
 // NOTE: function doesn't exist in TP debug, stub for string data
-NWC24Err NWC24iCloseResourceManagerAsync_(const char* callerName, IOSFd fd) {
+static NWC24Err NWC24iCloseResourceManagerAsync_(const char* callerName, IOSFd fd) {
     OSReport("IOS_CloseAsync failure.");
     return NWC24_OK;
 }
 
-NWC24Err NWC24iIoctlResourceManager_(const char* callerName, IOSFd fd, s32 cmd, void* input, u32 inputLen, void* output, u32 outputLen) {
+static NWC24Err NWC24iIoctlResourceManager_(const char* callerName, IOSFd fd, s32 cmd, void* input, u32 inputLen, void* output, u32 outputLen) {
     int rt = IOS_Ioctl(fd, cmd, input, inputLen, output, outputLen);
     if (rt < IOS_ERROR_OK) {
-        OSReport("%s() %s (%d)\n", callerName, "IOS_Ioctl failure.", rt);
         return -42;
     }
 
     return NWC24_OK;
 }
 
-NWC24Err NWC24iIoctlResourceManagerAsync_(const char* callerName, IOSFd fd, s32 cmd, void* input, u32 inputLen, void* output, u32 outputLen, void* cbArg) {
+static NWC24Err NWC24iIoctlResourceManagerAsync_(const char* callerName, IOSFd fd, s32 cmd, void* input, u32 inputLen, void* output, u32 outputLen, void* cbArg) {
     int rt = IOS_IoctlAsync(fd, cmd, input, inputLen, output, outputLen, CallbackAsyncIpc, cbArg);
     if (rt < IOS_ERROR_OK) {
-        OSReport("%s() %s (%d)\n", callerName, "IOS_IoctlAsync failure.", rt);
         return -42;
     }
 
@@ -246,11 +342,11 @@ NWC24Err NWC24iIoctlResourceManagerAsync_(const char* callerName, IOSFd fd, s32 
     return NWC24_OK;
 }
 
-BOOL NWC24iIsAsyncRequestPending_(void) {
+static BOOL NWC24iIsAsyncRequestPending_(void) {
     return NWC24iIsRequestPending;
 }
 
-static IOSError CallbackAsyncIpc(IOSError param_0, void* param_1) {
+IOSError CallbackAsyncIpc(IOSError param_0, void* param_1) {
     if (param_1 != 0) {
         *(IOSError*)param_1 = param_0;
     }
@@ -261,7 +357,6 @@ static IOSError CallbackAsyncIpc(IOSError param_0, void* param_1) {
 
 static s32 CheckCallingStatus(const char* callerName) {
     if (OSGetCurrentThread() == 0) {
-        OSReport("%s() %s\n", callerName, "Illegal status. Unavailable from exception handler.");
         return -1;
     }
 
