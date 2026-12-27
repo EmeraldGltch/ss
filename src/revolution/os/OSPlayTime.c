@@ -12,7 +12,7 @@ OSPlayTimeCallbackFunc __OSExpireCallback;
 BOOL __OSExpireSetExpiredFlag;
 
 static void __OSPlayTimeRebootCallback(OSAlarm *, OSContext *);
-static void*  __OSPlayTimeRebootThread(void *);
+void*  __OSPlayTimeRebootThread(void *);
 
 extern void __OSHotResetForError(void);
 
@@ -26,7 +26,7 @@ typedef struct {
 	AIDCallback gameAIDCallback;
 } __OSExpireAIFadeStruct;
 
-static __OSExpireAIFadeStruct* __OSExpireAIFade = NULL;
+__OSExpireAIFadeStruct* __OSExpireAIFade = NULL;
 
 BOOL OSPlayTimeIsLimited() {
     return __OSExpireTime != 0;
@@ -38,7 +38,7 @@ static void __OSPlayTimeRebootCallback(OSAlarm* alarm, OSContext* context) {
 	OSThread* thread;
 	void* stack;
         
-    for (thread = __OSActiveThreadQueue.head; thread; thread = thread->linkActive.next) {
+    for (thread = OS_THREAD_QUEUE.head; thread; thread = thread->linkActive.next) {
         OSSuspendThread(thread);
     }
 
@@ -190,7 +190,7 @@ void* __OSPlayTimeRebootThread(void* args) {
     return NULL;
 }
 
-void __OSPlayTimeAlarmExpired(OSAlarm* alarm, OSContext* context) {
+static void __OSPlayTimeAlarmExpired(OSAlarm* alarm, OSContext* context) {
 	if (__OSExpireCallback != 0) {
         __OSExpireCallback();
     } else {
@@ -285,7 +285,7 @@ out:
 	return rv;
 }
 
-s32 __OSGetPlayTimeCurrent(__OSPlayTimeType* type, u32* playTime) {
+static s32 __OSGetPlayTimeCurrent(__OSPlayTimeType* type, u32* playTime) {
     s32 rv;
     ESTicketView ticket ALIGN_DECL(32);
 
