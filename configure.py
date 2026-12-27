@@ -1472,7 +1472,7 @@ config.libs = [
             Object(NonMatching, "revolution/exi/EXIBios.c"),
             Object(Matching, "revolution/exi/EXIUart.c"),
             Object(Matching, "revolution/exi/EXICommon.c"),
-            Object(NonMatching, "revolution/si/SIBios.c"),
+            Object(Matching, "revolution/si/SIBios.c"),
             Object(NonMatching, "revolution/si/SISamplingRate.c"),
             Object(NonMatching, "revolution/vi/vi.c"),
             Object(Matching, "revolution/vi/i2c.c"),

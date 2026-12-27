@@ -1,30 +1,27 @@
 #include <rvl/si.h>
 #include <rvl/vi.h>
 
+#undef __SIRegs
+volatile u32 __SIRegs[16] AT_ADDRESS(0xCD006400);
+
+#undef OSMillisecondsToTicks
+#undef OSMicrosecondsToTicks
+#define OSMillisecondsToTicks(x) ((x) * (OS_TIME_SPEED / 1000))
+#define OSMicrosecondsToTicks(x) ((x) * (OS_TIME_SPEED / 125000) / 8)
+
 #define ROUND(n, a) (((u32)(n) + (a)-1) & ~((a)-1))
 
-#ifdef SDK_AUG2010
 #define BUILD_DATE "Aug 23 2010"
 #if DEBUG
 #define BUILD_TIME "17:27:56"
 #else
-#define BUILD_TIME "17:33:06"
-#endif
-#elif SDK_SEP2006
-#define BUILD_DATE  "Sep 21 2006"
-#define BUILD_TIME "14:32:13"
+#define BUILD_TIME "17:33:18"
 #endif
 
-#ifdef SDK_AUG2010
 #if DEBUG
 const char* __SIVersion = "<< RVL_SDK - SI \tdebug build: "BUILD_DATE" "BUILD_TIME" (0x4302_145) >>";
 #else
 const char* __SIVersion = "<< RVL_SDK - SI \trelease build: "BUILD_DATE" "BUILD_TIME" (0x4302_145) >>";
-#endif
-#elif SDK_SEP2006
-const char* __SIVersion = "<< RVL_SDK - SI \trelease build: "BUILD_DATE" "BUILD_TIME" (0x4200_60422) >>";
-#else
-const char* __SIVersion = "<< RVL_SDK - SI \trelease build: Aug 23 2010 17:33:18 (0x4302_145) >>";
 #endif
 
 static SIControl Si = {
@@ -35,7 +32,7 @@ static SIControl Si = {
     /* callback */    NULL
 };
 
-static SIPacket Packet[4];
+static SIPacket Packet[4] = {0};
 static OSAlarm Alarm[4];
 static u32 Type[4] = { SI_ERROR_NO_RESPONSE, SI_ERROR_NO_RESPONSE, SI_ERROR_NO_RESPONSE, SI_ERROR_NO_RESPONSE };
 static OSTime TypeTime[4];
@@ -48,7 +45,6 @@ static volatile u32 InputBufferVcount[4];
 
 u32 __PADFixBits;
 
-// prototypes
 static u32 CompleteTransfer();
 static void SITransferNext(s32 chan);
 static void SIInterruptHandler(s16 interrupt, OSContext* context);
@@ -57,11 +53,11 @@ static void AlarmHandler(OSAlarm* alarm, OSContext* context);
 static void GetTypeCallback(s32 chan, u32 error, OSContext* context);
 static int SIGetResponseRaw(s32 chan);
 
-BOOL SIBusy(void) {
+static BOOL SIBusy(void) {
     return (Si.chan != -1) ? TRUE : FALSE;
 }
 
-BOOL SIIsChanBusy(s32 chan) {
+static BOOL SIIsChanBusy(s32 chan) {
     return Packet[chan].chan != -1 || Si.chan == chan;
 }
 
@@ -235,7 +231,7 @@ static BOOL SIEnablePollingInterrupt(BOOL enable) {
     return rc;
 }
 
-BOOL SIRegisterPollingHandler(OSInterruptHandler handler) {
+static BOOL SIRegisterPollingHandler(OSInterruptHandler handler) {
     BOOL enabled;
     int i;
 
@@ -260,7 +256,7 @@ BOOL SIRegisterPollingHandler(OSInterruptHandler handler) {
     return FALSE;
 }
 
-BOOL SIUnregisterPollingHandler(OSInterruptHandler handler) {
+static BOOL SIUnregisterPollingHandler(OSInterruptHandler handler) {
     BOOL enabled;
     int i;
 
@@ -374,7 +370,7 @@ static int __SITransfer(s32 chan, void* output, u32 outputBytes, void* input, u3
     return 1;
 }
 
-u32 SISync(void) {
+static u32 SISync(void) {
     BOOL enabled;
     u32 sr;
 
@@ -387,7 +383,7 @@ u32 SISync(void) {
     return sr;
 }
 
-u32 SIGetStatus(s32 chan) {
+static u32 SIGetStatus(s32 chan) {
     BOOL enabled;
     u32 sr;
     int chanShift;
@@ -407,17 +403,17 @@ u32 SIGetStatus(s32 chan) {
     return sr;
 }
 
-void SISetCommand(s32 chan, u32 command) {
+static void SISetCommand(s32 chan, u32 command) {
     ASSERTMSGLINE(770, (chan >= 0) && (chan < 4), "SISetCommand(): invalid channel.");
     __SIRegs[chan* 3] = command;
 }
 
-u32 SIGetCommand(s32 chan) {
+static u32 SIGetCommand(s32 chan) {
     ASSERTMSGLINE(770, (chan >= 0) && (chan < 4), "SIGetCommand(): invalid channel.");
     return __SIRegs[chan* 3];
 }
 
-void SITransferCommands(void) {
+static void SITransferCommands(void) {
     __SIRegs[SI_STATUS_IDX] = SI_COMCSR_TCINT_MASK;
 }
 
@@ -440,7 +436,7 @@ u32 SISetXY(u32 x, u32 y) {
     return poll;
 }
 
-u32 SIEnablePolling(u32 poll) {
+static u32 SIEnablePolling(u32 poll) {
     BOOL enabled;
     u32 en;
 
@@ -465,7 +461,7 @@ u32 SIEnablePolling(u32 poll) {
     return poll;
 }
 
-u32 SIDisablePolling(u32 poll) {
+static u32 SIDisablePolling(u32 poll) {
     BOOL enabled;
 
     ASSERTMSGLINE(926, (poll & 0x0FFFFFFF) == 0, "SIDisablePolling(): invalid chan bit(s).");
@@ -498,7 +494,7 @@ static BOOL SIGetResponseRaw(s32 chan) {
     return FALSE;
 }
 
-BOOL SIGetResponse(s32 chan, void* data) {
+static BOOL SIGetResponse(s32 chan, void* data) {
     BOOL rc;
     BOOL enabled;
 
@@ -692,7 +688,7 @@ u32 SIGetType(s32 chan) {
     return type;
 }
 
-u32 SIGetTypeAsync(s32 chan, SITypeCallback callback) {
+static u32 SIGetTypeAsync(s32 chan, SITypeCallback callback) {
     BOOL enabled;
     u32 type;
 
@@ -721,7 +717,7 @@ u32 SIGetTypeAsync(s32 chan, SITypeCallback callback) {
     return type;
 }
 
-u32 SIDecodeType(u32 type) {
+static u32 SIDecodeType(u32 type) {
     u32 error;
 
     error = type & 0xFF;
@@ -784,11 +780,11 @@ u32 SIDecodeType(u32 type) {
     return SI_ERROR_UNKNOWN;
 }
 
-u32 SIProbe(s32 chan) {
+static u32 SIProbe(s32 chan) {
     return SIDecodeType(SIGetType(chan));
 }
 
-char* SIGetTypeString(u32 type) {
+static char* SIGetTypeString(u32 type) {
     switch (SIDecodeType(type)) {
     case SI_ERROR_NO_RESPONSE:
         return "No response";
