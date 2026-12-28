@@ -691,7 +691,7 @@ typedef enum {
 #define SC_XF_TEX_SET_BUMP_MAP_LIGHT(line, reg, v) GX_XF_SET_TEX_BUMPSRCLIGHT(reg, v)
 
 #define XF_INVERTEXSPEC_F(ncol, nnrm, ntex)                                                                            \
-    (GX_BITSET(GX_BITSET(GX_BITSET(0, 30, 2, (ncol)), 28, 2, (nnrm)), 24, 4, (ntex)))
+    (((ncol) << 0) | ((nnrm) << 2) | ((ntex) << 4))
 #define XF_PERF0_F(a, b, c, d) ((u32)0)
 
 #ifdef __cplusplus

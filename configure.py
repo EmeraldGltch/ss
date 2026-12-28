@@ -1484,7 +1484,7 @@ config.libs = [
             Object(Matching, "revolution/mtx/quat.c"),
             Object(Matching, "revolution/gx/GXInit.c"),
             Object(NonMatching, "revolution/gx/GXFifo.c"),
-            Object(NonMatching, "revolution/gx/GXAttr.c"),
+            Object(Matching, "revolution/gx/GXAttr.c"),
             Object(NonMatching, "revolution/gx/GXMisc.c"),
             Object(NonMatching, "revolution/gx/GXGeometry.c"),
             Object(NonMatching, "revolution/gx/GXFrameBuf.c"),
