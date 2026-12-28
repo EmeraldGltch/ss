@@ -3485,7 +3485,7 @@ revolution/gx/GXAttr.c:
 
 revolution/gx/GXMisc.c:
 	.text       start:0x803BC960 end:0x803BD214 align:16
-	.sbss       start:0x80576218 end:0x80576230
+	.sbss       start:0x80576218 end:0x8057622C
 
 revolution/gx/GXGeometry.c:
 	.text       start:0x803BD220 end:0x803BD824 align:16

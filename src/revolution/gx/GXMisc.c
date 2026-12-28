@@ -58,7 +58,21 @@ void GXFlush(void) {
 void GXResetWriteGatherPipe(void) {
     while (PPCMfwpar() & 1) {
     }
-    PPCMtwpar(OSUncachedToPhysical((void*)GXFIFO_ADDR));
+    PPCMtwpar(GX_PHY_ADDR(GXFIFO_ADDR));
+}
+
+static inline u32 readMemCounter(u32 regAddrL, u32 regAddrH) {
+    u32 ctrH0;
+    u32 ctrH1;
+    u32 ctrL;
+
+    ctrH0 = ((volatile u16*)__memReg)[regAddrH];
+    do {
+        ctrH1 = ctrH0;
+        ctrL = ((volatile u16*)__memReg)[regAddrL];
+        ctrH0 = ((volatile u16*)__memReg)[regAddrH];
+    } while (ctrH0 != ctrH1);
+    return (ctrH0 << 0x10) | ctrL;
 }
 
 static void __GXAbortWait(u32 clocks) {
@@ -75,12 +89,12 @@ static void __GXAbortWaitPECopyDone(void) {
     u32 peCnt0;
     u32 peCnt1;
 
-    peCnt0 = __GXReadMEMCounterU32(0x28, 0x27);
+    peCnt0 = readMemCounter(0x28, 0x27);
     do {
         peCnt1 = peCnt0;
         __GXAbortWait(32);
 
-        peCnt0 = __GXReadMEMCounterU32(0x28, 0x27);
+        peCnt0 = readMemCounter(0x28, 0x27);
     } while (peCnt0 != peCnt1);
 }
 
@@ -106,7 +120,7 @@ void GXAbortFrame(void) {
     }
 }
 
-void GXSetDrawSync(u16 token) {
+static void GXSetDrawSync(u16 token) {
     BOOL enabled;
     u32 reg;
 
@@ -123,12 +137,12 @@ void GXSetDrawSync(u16 token) {
     __GXData->bpSentNot = 0;
 }
 
-u16 GXReadDrawSync(void) {
+static u16 GXReadDrawSync(void) {
     u16 token = GX_GET_PE_REG(7);
     return token;
 }
 
-void GXSetDrawDone(void) {
+static void GXSetDrawDone(void) {
     u32 reg;
     BOOL enabled;
 
@@ -142,7 +156,7 @@ void GXSetDrawDone(void) {
     __GXData->bpSentNot = GX_FALSE;
 }
 
-void GXWaitDrawDone(void) {
+static void GXWaitDrawDone(void) {
     BOOL enabled;
 
     CHECK_GXBEGIN(527, "GXWaitDrawDone");
@@ -166,7 +180,7 @@ void GXPixModeSync(void) {
     __GXData->bpSentNot = 0;
 }
 
-void GXTexModeSync(void) {
+static void GXTexModeSync(void) {
     u32 reg;
 
     CHECK_GXBEGIN(625, "GXTexModeSync");
@@ -258,7 +272,7 @@ void GXPokeZMode(GXBool compare_enable, GXCompare func, GXBool update_enable) {
     GX_SET_PE_REG(0, reg);
 }
 
-void GXPeekARGB(u16 x, u16 y, u32* color) {
+static void GXPeekARGB(u16 x, u16 y, u32* color) {
     u32 addr = (u32)OSPhysicalToUncached(0x08000000);
 
     SC_PE_PI_EFB_ADDR_SET_X(771, addr, x);
@@ -267,7 +281,7 @@ void GXPeekARGB(u16 x, u16 y, u32* color) {
     *color = *(u32*)addr;
 }
 
-void GXPokeARGB(u16 x, u16 y, u32 color) {
+static void GXPokeARGB(u16 x, u16 y, u32 color) {
     u32 addr = (u32)OSPhysicalToUncached(0x08000000);
 
     SC_PE_PI_EFB_ADDR_SET_X(771, addr, x);
@@ -285,7 +299,7 @@ void GXPeekZ(u16 x, u16 y, u32* z) {
     *z = *(u32*)addr;
 }
 
-void GXPokeZ(u16 x, u16 y, u32 z) {
+static void GXPokeZ(u16 x, u16 y, u32 z) {
     u32 addr = (u32)OSPhysicalToUncached(0x08000000);
 
     SC_PE_PI_EFB_ADDR_SET_X(791, addr, x);
@@ -305,7 +319,7 @@ GXDrawSyncCallback GXSetDrawSyncCallback(GXDrawSyncCallback cb) {
     return oldcb;
 }
 
-static void GXTokenInterruptHandler(s16 interrupt, OSContext* context) {
+void GXTokenInterruptHandler(s16 interrupt, OSContext* context) {
     u16 token;
     OSContext exceptionContext;
     u32 reg;
@@ -334,7 +348,7 @@ GXDrawDoneCallback GXSetDrawDoneCallback(GXDrawDoneCallback cb) {
     return oldcb;
 }
 
-static void GXFinishInterruptHandler(s16 interrupt, OSContext* context) {
+void GXFinishInterruptHandler(s16 interrupt, OSContext* context) {
     OSContext exceptionContext;
     u32 reg = 0;
 
@@ -367,7 +381,7 @@ void __GXPEInit(void) {
     GX_SET_PE_REG(5, reg);
 }
 
-u32 GXCompressZ16(u32 z24, GXZFmt16 zfmt) {
+static u32 GXCompressZ16(u32 z24, GXZFmt16 zfmt) {
     u32 z16;
     u32 z24n;
     s32 exp;
@@ -431,7 +445,7 @@ u32 GXCompressZ16(u32 z24, GXZFmt16 zfmt) {
     return z16;
 }
 
-u32 GXDecompressZ16(u32 z16, GXZFmt16 zfmt) {
+static u32 GXDecompressZ16(u32 z16, GXZFmt16 zfmt) {
     u32 z24;
     u32 cb1;
     s32 exp;
