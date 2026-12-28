@@ -1,5 +1,6 @@
 #include <rvl/gx.h>
 #include <rvl/os.h>
+#include <cmath>
 
 // GXLightObj private data
 typedef struct {
@@ -36,7 +37,7 @@ void GXInitLightAttnA(GXLightObj* lt_obj, f32 a0, f32 a1, f32 a2) {
     obj->a[2] = a2;
 }
 
-void GXGetLightAttnA(const GXLightObj* lt_obj, f32* a0, f32* a1, f32* a2) {
+static void GXGetLightAttnA(const GXLightObj* lt_obj, f32* a0, f32* a1, f32* a2) {
     __GXLightObjInt_struct* obj;
 
     ASSERTMSGLINE(153, lt_obj != NULL, "Light Object Pointer is null");
@@ -58,7 +59,7 @@ void GXInitLightAttnK(GXLightObj* lt_obj, f32 k0, f32 k1, f32 k2) {
     obj->k[2] = k2;
 }
 
-void GXGetLightAttnK(const GXLightObj* lt_obj, f32* k0, f32* k1, f32* k2) {
+static void GXGetLightAttnK(const GXLightObj* lt_obj, f32* k0, f32* k1, f32* k2) {
     __GXLightObjInt_struct* obj;
 
     ASSERTMSGLINE(173, lt_obj != NULL, "Light Object Pointer is null");
@@ -248,7 +249,7 @@ void GXInitSpecularDir(GXLightObj* lt_obj, f32 nx, f32 ny, f32 nz) {
     obj->lpos[2] = nz * -1000000000000000000.0f;
 }
 
-void GXInitSpecularDirHA(GXLightObj* lt_obj, f32 nx, f32 ny, f32 nz, f32 hx, f32 hy, f32 hz) {
+static void GXInitSpecularDirHA(GXLightObj* lt_obj, f32 nx, f32 ny, f32 nz, f32 hx, f32 hy, f32 hz) {
     __GXLightObjInt_struct* obj;
 
     ASSERTMSGLINE(436, lt_obj != NULL, "Light Object Pointer is null");
@@ -273,7 +274,7 @@ void GXInitLightColor(GXLightObj* lt_obj, GXColor color) {
     obj->Color = *(u32*)&color;
 }
 
-void GXGetLightColor(const GXLightObj* lt_obj, GXColor* color) {
+static void GXGetLightColor(const GXLightObj* lt_obj, GXColor* color) {
     __GXLightObjInt_struct* obj;
 
     ASSERTMSGLINE(476, lt_obj != NULL, "Light Object Pointer is null");
@@ -321,7 +322,7 @@ static inline void PushLight(const __REGISTER GXLightObj* lt_obj, __REGISTER voi
     __REGISTER f32 a0_a1, a2_k0, k1_k2;
     __REGISTER f32 px_py, pz_dx, dy_dz;
 #ifdef __MWERKS__  // clang-format off
-	asm {
+	asm volatile {
 		lwz     color, 12(lt_obj)
 		xor     zero, zero, zero
 		psq_l   a0_a1, 16(lt_obj), 0, 0
@@ -356,14 +357,13 @@ void GXLoadLightObjImm(const GXLightObj* lt_obj, GXLightID light) {
 
 #if DEBUG
     idx = ConvLightID2Num(light);
-#else
-    idx = 31 - __cntlzw(light);
-#endif
-
     ASSERTMSGLINE(586, idx < 8, "GXLoadLightObjImm: Invalid Light Id");
     idx &= 7;
-
     addr = idx * 0x10 + 0x600;
+#else
+    ASSERTMSGLINE(586, (31 - __cntlzw(light)) < 8, "GXLoadLightObjImm: Invalid Light Id");
+    addr = ((31 - __cntlzw(light)) & 7) * 0x10 + 0x600;
+#endif
     GX_WRITE_U8(0x10);
     GX_WRITE_U32(addr | 0xF0000);
 
@@ -391,7 +391,7 @@ void GXLoadLightObjImm(const GXLightObj* lt_obj, GXLightID light) {
     __GXData->bpSentNot = 1;
 }
 
-void GXLoadLightObjIndx(u32 lt_obj_indx, GXLightID light) {
+static void GXLoadLightObjIndx(u32 lt_obj_indx, GXLightID light) {
     u32 reg;
     u32 addr;
     u32 idx;
@@ -548,7 +548,10 @@ void GXSetChanCtrl(GXChannelID chan, GXBool enable, GXColorSrc amb_src, GXColorS
     SC_XF_COLOR0CNTRL_F_SET_MATERIAL_SRC(922, reg, mat_src);
     SC_XF_COLOR0CNTRL_F_SET_AMBIENT_SRC(923, reg, amb_src);
     
-    SC_XF_COLOR0CNTRL_F_SET_DIFFUSEATTEN(925, reg, (attn_fn == 0) ? 0 : diff_fn);
+    if (attn_fn == 0) {
+        diff_fn = 0;
+    }
+    SC_XF_COLOR0CNTRL_F_SET_DIFFUSEATTEN(925, reg, diff_fn);
     SC_XF_COLOR0CNTRL_F_SET_ATTENENABLE(926, reg, (attn_fn != 2));
     SC_XF_COLOR0CNTRL_F_SET_ATTENSELECT(927, reg, (attn_fn != 0));
 
