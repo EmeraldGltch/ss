@@ -3492,7 +3492,7 @@ revolution/gx/GXGeometry.c:
 
 revolution/gx/GXFrameBuf.c:
 	.text       start:0x803BD830 end:0x803BE338 align:16
-	.data       start:0x8055FC28 end:0x8055FD58
+	.data       start:0x8055FC28 end:0x8055FD54
 	.sdata2     start:0x8057E7C0 end:0x8057E7D0
 
 revolution/gx/GXLight.c:

@@ -19,6 +19,7 @@ extern "C" {
 #define ASSERTLINE(line, cond) do { } while (0)
 #define ASSERT(cond) ((void)0)
 #define ASSERTMSGLINE(line, cond, msg) do { } while (0)
+#define ASSERTMSGLINEV(line, cond, msg, ...) do { } while (0)
 #define ASSERTMSG1LINE(line, cond, msg, arg1) do { } while (0)
 #define ASSERTMSG2LINE(line, cond, msg, arg1, arg2) do { } while (0)
 

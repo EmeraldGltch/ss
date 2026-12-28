@@ -29,7 +29,8 @@
 #define OLD_SET_REG_FIELD(line, reg, size, shift, val)                                                      \
     ((reg) = (u32)(((u32)(reg) & ~((((u32)1 << (size)) - 1) << (shift))) |                                \
                    ((((u32)(val) & (((u32)1 << (size)) - 1)) << (shift)))))
-#define SET_REG_FIELD(line, reg, size, shift, val) OLD_SET_REG_FIELD(line, reg, size, shift, val)
+#define SET_REG_FIELD(line, reg, size, shift, val)                                                                     \
+    ((reg) = (u32)__rlwimi((u32)(reg), (val), (shift), 32 - (shift) - (size), 31 - (shift)))
 
 #ifndef __GEKKO__
 #define __GEKKO__
