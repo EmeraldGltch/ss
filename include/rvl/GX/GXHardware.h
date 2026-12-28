@@ -92,7 +92,7 @@ extern volatile void *__memReg;
 #define GX_WRITE_CP_STRM_REG(reg, idx, data)                                                                           \
     do {                                                                                                               \
         GX_WRITE_U8(GX_FIFO_CMD_LOAD_CP_REG);                                                                          \
-        GX_WRITE_U8((reg) + (idx));                                                                                    \
+        GX_WRITE_U8((reg) | (idx));                                                                                    \
         GX_WRITE_U32(data);                                                                                            \
     } while (0)
 
@@ -308,7 +308,7 @@ typedef enum {
     GX_TEVREG_KONST,
 } GXTevRegType;
 
-#define SC_SET_FIELD(line, reg, size, shift, val) OLD_SET_REG_FIELD(line, reg, size, shift, val)
+#define SC_SET_FIELD(line, reg, size, shift, val) ((reg) = GX_BITSET((reg), 32 - (shift) - (size), size, val))
 
 /* CP register addresses */
 #define CP_STATUS 0x00
@@ -337,8 +337,8 @@ typedef enum {
 #define CP_VAT_C 0x90
 #define CP_ARRAY_BASE 0xA0
 #define CP_ARRAY_STRIDE 0xB0
-#define CP_STAT_SEL 0xB0
-#define CP_MEMPERF_SEL 0xB8
+#define CP_STAT_SEL 0x20
+#define CP_MEMPERF_SEL 0x06
 
 #define CP_VCD_REG_HI_TEXALL_MASK 0x0000FFFF
 #define CP_VCD_REG_HI_TEXALL_SHIFT 0
@@ -478,7 +478,7 @@ typedef enum {
 #define SC_CP_REG_ENABLE_SET_FIFOBRKINT(line, reg, v) SC_SET_FIELD(line, reg, 1, 5, v)
 #define SC_CP_REG_CLR_SET_OVFLINT(line, reg, v) SC_SET_FIELD(line, reg, 1, 0, v)
 #define SC_CP_REG_CLR_SET_UNFLINT(line, reg, v) SC_SET_FIELD(line, reg, 1, 1, v)
-#define SC_CP_STAT_SEL_REG_SET_STALLPERF_SEL(line, reg, v) SC_SET_FIELD(line, reg, 4, 0, v)
+#define SC_CP_STAT_SEL_REG_SET_STALLPERF_SEL(line, reg, v) SC_SET_FIELD(line, reg, 4, 4, v)
 
 #define CP_REG_ENABLE_GET_FIFORD(reg) GET_REG_FIELD(reg, 1, 0)
 #define CP_REG_ENABLE_GET_WRPTRINC(reg) GET_REG_FIELD(reg, 1, 1)

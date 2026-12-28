@@ -58,12 +58,11 @@ static u32 GXTexRegionAddrTable[] = {
     0x80000, 0x10000, 0xA0000, 0x30000, 0x80000, 0x50000, 0xA0000, 0x70000,
 };
 
-// prototypes
-static int __GXShutdown(int final, u32);
+int __GXShutdown(int final, u32);
 
 static OSShutdownFunctionInfo GXShutdownFuncInfo = {__GXShutdown, 0x7F, NULL, NULL};
 
-asm BOOL IsWriteGatherBufferEmpty(void) {
+static asm BOOL IsWriteGatherBufferEmpty(void) {
     sync
     mfspr r3, WPAR
     andi. r3, r3, 1
@@ -72,7 +71,7 @@ asm BOOL IsWriteGatherBufferEmpty(void) {
 static void EnableWriteGatherPipe(void) {
     u32 hid2 = PPCMfhid2();
 
-    PPCMtwpar(OSUncachedToPhysical((void*)GXFIFO_ADDR));
+    PPCMtwpar(GX_PHY_ADDR(GXFIFO_ADDR));
     hid2 |= 0x40000000;
     PPCMthid2(hid2);
 }
@@ -84,7 +83,7 @@ static void DisableWriteGatherPipe(void) {
     PPCMthid2(hid2);
 }
 
-static GXTexRegion*__GXDefaultTexRegionCallback(const GXTexObj* t_obj, GXTexMapID id) {
+GXTexRegion*__GXDefaultTexRegionCallback(const GXTexObj* t_obj, GXTexMapID id) {
     GXTexFmt fmt;
     u8 mm;
 
@@ -110,7 +109,7 @@ static GXTexRegion*__GXDefaultTexRegionCallback(const GXTexObj* t_obj, GXTexMapI
     }
 }
 
-static GXTlutRegion* __GXDefaultTlutRegionCallback(u32 idx) {
+GXTlutRegion* __GXDefaultTlutRegionCallback(u32 idx) {
     if (idx >= 20) {
         return NULL;
     }
@@ -123,21 +122,33 @@ static void __GXDefaultVerifyCallback(GXWarningLevel level, u32 id, const char* 
 }
 #endif
 
-static int __GXShutdown(BOOL final, u32) {
+static u32 readMemCounter(u32 hi, u32 lo) {
+    u32 high, low, old;
+
+    high = ((volatile u16*)__memReg)[hi];
+    do {
+        old = high;
+        low = ((volatile u16*)__memReg)[lo];
+        high = ((volatile u16*)__memReg)[hi];
+    } while (high != old);
+    return (high << 16) | low;
+}
+
+int __GXShutdown(BOOL final, u32) {
     u32 reg;
     u32 peCountNew;
     OSTime timeNew;
 
     if (!final) {
         if (!calledOnce) {
-            peCount = __GXReadMEMCounterU32(0x28, 0x27);
+            peCount = readMemCounter(0x27, 0x28);
             time = OSGetTime();
             calledOnce = 1;
             return 0;
         }
 
         timeNew = OSGetTime();
-        peCountNew = __GXReadMEMCounterU32(0x28, 0x27);
+        peCountNew = readMemCounter(0x27, 0x28);
 
         if (timeNew - time < 10) {
             return 0;

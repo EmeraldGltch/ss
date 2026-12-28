@@ -710,9 +710,9 @@ typedef enum _GXTevKColorSel {
 typedef enum _GXTevMode {
     GX_MODULATE,
     GX_DECAL,
+    GX_BLEND,
     GX_REPLACE,
-    GX_PASSCLR,
-    GX_BLEND
+    GX_PASSCLR
 } GXTevMode;
 
 typedef enum _GXTexMtxType {
@@ -989,7 +989,6 @@ typedef enum _GXTlutSize {
 } GXTlutSize;
 
 typedef enum _GXPerf0 {
-    GX_PERF0_NONE,
     GX_PERF0_VERTICES,
     GX_PERF0_CLIP_VTX,
     GX_PERF0_CLIP_CLKS,
@@ -1025,10 +1024,10 @@ typedef enum _GXPerf0 {
     GX_PERF0_QUAD_4CVG,
     GX_PERF0_AVG_QUAD_CNT,
     GX_PERF0_CLOCKS,
+    GX_PERF0_NONE,
 } GXPerf0;
 
 typedef enum _GXPerf1 {
-    GX_PERF1_NONE,
     GX_PERF1_TEXELS,
     GX_PERF1_TX_IDLE,
     GX_PERF1_TX_REGS,
@@ -1038,7 +1037,6 @@ typedef enum _GXPerf1 {
     GX_PERF1_TC_CHECK5_6,
     GX_PERF1_TC_CHECK7_8,
     GX_PERF1_TC_MISS,
-    GX_PERF1_CLOCKS,
     GX_PERF1_VC_ELEMQ_FULL,
     GX_PERF1_VC_MISSQ_FULL,
     GX_PERF1_VC_MEMREQ_FULL,
@@ -1051,6 +1049,8 @@ typedef enum _GXPerf1 {
     GX_PERF1_CALL_REQ,
     GX_PERF1_VC_MISS_REQ,
     GX_PERF1_CP_ALL_REQ,
+    GX_PERF1_CLOCKS,
+    GX_PERF1_NONE,
 } GXPerf1;
 
 typedef enum _GXVCachePerf {
