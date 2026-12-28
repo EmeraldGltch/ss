@@ -1,6 +1,6 @@
 #include <rvl/mtx.h>
 
-void C_MTXMultVec(const Mtx m, const Vec* src, Vec* dst) {
+static void C_MTXMultVec(const Mtx m, const Vec* src, Vec* dst) {
     Vec vTmp;
 
     ASSERTMSGLINE(72, m, "MTXMultVec():  NULL MtxPtr 'm' ");
@@ -40,7 +40,7 @@ asm void PSMTXMultVec(const __REGISTER Mtx m, const __REGISTER Vec* src, __REGIS
     blr
 }
 
-void C_MTXMultVecArray(const Mtx m, const Vec* srcBase, Vec* dstBase, u32 count) {
+static void C_MTXMultVecArray(const Mtx m, const Vec* srcBase, Vec* dstBase, u32 count) {
     u32 i;
     Vec vTmp;
 
@@ -101,7 +101,7 @@ L_000003C4:
     blr
 }
 
-void C_MTXMultVecSR(const Mtx m, const Vec* src, Vec* dst) {
+static void C_MTXMultVecSR(const Mtx m, const Vec* src, Vec* dst) {
     Vec vTmp;
 
     ASSERTMSGLINE(319, m, "MTXMultVecSR():  NULL MtxPtr 'm' ");
@@ -141,7 +141,7 @@ asm void PSMTXMultVecSR(const __REGISTER Mtx m, const __REGISTER Vec* src, __REG
     blr
 }
 
-void C_MTXMultVecArraySR(const Mtx m, const Vec* srcBase, Vec* dstBase, u32 count) {
+static void C_MTXMultVecArraySR(const Mtx m, const Vec* srcBase, Vec* dstBase, u32 count) {
     u32 i;
     Vec vTmp;
 
