@@ -1,6 +1,8 @@
 #include <rvl/mtx.h>
+#include <rvl/os.h>
+#include <cmath>
 
-f32 mtxUnit[] = {0.0f, 1.0f, 0.5f, 3.0f};
+static f32 mtxUnit[] = {0.0f, 1.0f, 0.5f, 3.0f};
 
 void C_MTXFrustum(Mtx44 m, f32 t, f32 b, f32 l, f32 r, f32 n, f32 f) {
     f32 tmp;
@@ -89,7 +91,7 @@ void C_MTXOrtho(Mtx44 m, f32 t, f32 b, f32 l, f32 r, f32 n, f32 f) {
     m[3][3] = 1;
 }
 
-void C_MTX44Identity(Mtx44 m) {
+static void C_MTX44Identity(Mtx44 m) {
     ASSERTMSGLINE(324, m != 0, "C_MTX44Identity():  NULL Mtx44 'm' ");
 
     m[0][0] = 1.0f;
@@ -110,7 +112,7 @@ void C_MTX44Identity(Mtx44 m) {
     m[3][3] = 1.0f;
 }
 
-void PSMTX44Identity(__REGISTER Mtx44 m) {
+static void PSMTX44Identity(__REGISTER Mtx44 m) {
     __REGISTER f32 c1 = 1.0f;
     __REGISTER f32 c0 = 0.0f;
 
@@ -128,7 +130,7 @@ void PSMTX44Identity(__REGISTER Mtx44 m) {
     }
 }
 
-void C_MTX44Copy(const Mtx44 src, Mtx44 dst) {
+static void C_MTX44Copy(const Mtx44 src, Mtx44 dst) {
     ASSERTMSGLINE(382, src != 0, "C_MTX44Copy():  NULL Mtx44Ptr 'src' ");
     ASSERTMSGLINE(383, dst != 0, "C_MTX44Copy():  NULL Mtx44Ptr 'dst' ");
 
@@ -152,7 +154,7 @@ void C_MTX44Copy(const Mtx44 src, Mtx44 dst) {
     }
 }
 
-asm void PSMTX44Copy(const __REGISTER Mtx44 src, __REGISTER Mtx44 dst) {
+static asm void PSMTX44Copy(const __REGISTER Mtx44 src, __REGISTER Mtx44 dst) {
     nofralloc
     psq_l f1, 0x0(src), 0, 0
     psq_st f1, 0x0(dst), 0, 0
@@ -173,7 +175,7 @@ asm void PSMTX44Copy(const __REGISTER Mtx44 src, __REGISTER Mtx44 dst) {
     blr
 }
 
-void C_MTX44Concat(const Mtx44 a, const Mtx44 b, Mtx44 ab) {
+static void C_MTX44Concat(const Mtx44 a, const Mtx44 b, Mtx44 ab) {
     Mtx44 mTmp;
     Mtx44Ptr m;
 
@@ -212,7 +214,7 @@ void C_MTX44Concat(const Mtx44 a, const Mtx44 b, Mtx44 ab) {
     }
 }
 
-asm void PSMTX44Concat(const __REGISTER Mtx44 a, const __REGISTER Mtx44 b, __REGISTER Mtx44 ab) {
+static asm void PSMTX44Concat(const __REGISTER Mtx44 a, const __REGISTER Mtx44 b, __REGISTER Mtx44 ab) {
     nofralloc
     psq_l f0, 0x0(a), 0, 0
     psq_l f2, 0x0(b), 0, 0
@@ -281,7 +283,7 @@ asm void PSMTX44Concat(const __REGISTER Mtx44 a, const __REGISTER Mtx44 b, __REG
     blr
 }
 
-void C_MTX44Transpose(const Mtx44 src, Mtx44 xPose) {
+static void C_MTX44Transpose(const Mtx44 src, Mtx44 xPose) {
     Mtx44 mTmp;
     Mtx44Ptr m;
 
@@ -316,7 +318,7 @@ void C_MTX44Transpose(const Mtx44 src, Mtx44 xPose) {
     }
 }
 
-asm void PSMTX44Transpose(const __REGISTER Mtx44 src, __REGISTER Mtx44 xPose) {
+static asm void PSMTX44Transpose(const __REGISTER Mtx44 src, __REGISTER Mtx44 xPose) {
     nofralloc
     psq_l f0, 0x0(src), 0, 0
     psq_l f1, 0x10(src), 0, 0
@@ -353,7 +355,7 @@ asm void PSMTX44Transpose(const __REGISTER Mtx44 src, __REGISTER Mtx44 xPose) {
         b = tmp;   \
     }
 
-u32 C_MTX44Inverse(const Mtx44 src, Mtx44 inv) {
+static u32 C_MTX44Inverse(const Mtx44 src, Mtx44 inv) {
     Mtx44 gjm;
     s32 i;
     s32 j;
@@ -412,7 +414,7 @@ u32 C_MTX44Inverse(const Mtx44 src, Mtx44 inv) {
     return 1;
 }
 
-void C_MTX44Trans(Mtx44 m, f32 xT, f32 yT, f32 zT) {
+static void C_MTX44Trans(Mtx44 m, f32 xT, f32 yT, f32 zT) {
     ASSERTMSGLINE(835, m, "C_MTX44Trans():  NULL Mtx44Ptr 'm' ");
 
     m[0][0] = 1.0f;
@@ -436,7 +438,7 @@ void C_MTX44Trans(Mtx44 m, f32 xT, f32 yT, f32 zT) {
     m[3][3] = 1.0f;
 }
 
-void PSMTX44Trans(__REGISTER Mtx44 m, __REGISTER f32 xT, __REGISTER f32 yT, __REGISTER f32 zT) {
+static void PSMTX44Trans(__REGISTER Mtx44 m, __REGISTER f32 xT, __REGISTER f32 yT, __REGISTER f32 zT) {
     __REGISTER f32 c_zero = 0.0f;
     __REGISTER f32 c_one = 1.0f;
     __REGISTER f32 c_01;
@@ -457,7 +459,7 @@ void PSMTX44Trans(__REGISTER Mtx44 m, __REGISTER f32 xT, __REGISTER f32 yT, __RE
     }
 }
 
-void C_MTX44TransApply(const Mtx44 src, Mtx44 dst, f32 xT, f32 yT, f32 zT) {
+static void C_MTX44TransApply(const Mtx44 src, Mtx44 dst, f32 xT, f32 yT, f32 zT) {
     ASSERTMSGLINE(899, src, "C_MTX44TransApply(): NULL Mtx44Ptr 'src' ");
     ASSERTMSGLINE(900, dst, "C_MTX44TransApply(): NULL Mtx44Ptr 'src' "); //! wrong assert string
 
@@ -486,7 +488,7 @@ void C_MTX44TransApply(const Mtx44 src, Mtx44 dst, f32 xT, f32 yT, f32 zT) {
     dst[2][3] = (src[2][3] + zT);
 }
 
-asm void PSMTX44TransApply(const __REGISTER Mtx44 src, __REGISTER Mtx44 dst, __REGISTER f32 xT, __REGISTER f32 yT, __REGISTER f32 zT) {
+static asm void PSMTX44TransApply(const __REGISTER Mtx44 src, __REGISTER Mtx44 dst, __REGISTER f32 xT, __REGISTER f32 yT, __REGISTER f32 zT) {
     nofralloc
     psq_l f4, 0x0(src), 0, 0
     frsp xT, xT
@@ -513,7 +515,7 @@ asm void PSMTX44TransApply(const __REGISTER Mtx44 src, __REGISTER Mtx44 dst, __R
     blr
 }
 
-void C_MTX44Scale(Mtx44 m, f32 xS, f32 yS, f32 zS) {
+static void C_MTX44Scale(Mtx44 m, f32 xS, f32 yS, f32 zS) {
     ASSERTMSGLINE(976, m, "C_MTX44Scale():  NULL Mtx44Ptr 'm' ");
     m[0][0] = xS;
     m[0][1] = 0.0f;
@@ -536,7 +538,7 @@ void C_MTX44Scale(Mtx44 m, f32 xS, f32 yS, f32 zS) {
     m[3][3] = 1.0f;
 }
 
-void PSMTX44Scale(__REGISTER Mtx44 m, __REGISTER f32 xS, __REGISTER f32 yS, __REGISTER f32 zS) {
+static void PSMTX44Scale(__REGISTER Mtx44 m, __REGISTER f32 xS, __REGISTER f32 yS, __REGISTER f32 zS) {
     __REGISTER f32 c_zero = 0.0f;
     __REGISTER f32 c_one = 1.0f;
 
@@ -554,7 +556,7 @@ void PSMTX44Scale(__REGISTER Mtx44 m, __REGISTER f32 xS, __REGISTER f32 yS, __RE
     }
 }
 
-void C_MTX44ScaleApply(const Mtx44 src, Mtx44 dst, f32 xS, f32 yS, f32 zS) {
+static void C_MTX44ScaleApply(const Mtx44 src, Mtx44 dst, f32 xS, f32 yS, f32 zS) {
     ASSERTMSGLINE(1036, src, "C_MTX44ScaleApply(): NULL Mtx44Ptr 'src' ");
     ASSERTMSGLINE(1037, dst, "C_MTX44ScaleApply(): NULL Mtx44Ptr 'dst' ");
 
@@ -579,7 +581,7 @@ void C_MTX44ScaleApply(const Mtx44 src, Mtx44 dst, f32 xS, f32 yS, f32 zS) {
     dst[3][3] = src[3][3];
 }
 
-asm void PSMTX44ScaleApply(const __REGISTER Mtx44 src, __REGISTER Mtx44 dst, __REGISTER f32 xS, __REGISTER f32 yS, __REGISTER f32 zS) {
+static asm void PSMTX44ScaleApply(const __REGISTER Mtx44 src, __REGISTER Mtx44 dst, __REGISTER f32 xS, __REGISTER f32 yS, __REGISTER f32 zS) {
     nofralloc
     psq_l f4, 0x0(src), 0, 0
     frsp xS, xS
@@ -609,7 +611,7 @@ asm void PSMTX44ScaleApply(const __REGISTER Mtx44 src, __REGISTER Mtx44 dst, __R
     blr
 }
 
-void C_MTX44RotRad(Mtx44 m, char axis, f32 rad) {
+static void C_MTX44RotRad(Mtx44 m, char axis, f32 rad) {
     f32 sinA;
     f32 cosA;
 
@@ -619,7 +621,7 @@ void C_MTX44RotRad(Mtx44 m, char axis, f32 rad) {
     C_MTX44RotTrig(m, axis, sinA, cosA);
 }
 
-void PSMTX44RotRad(Mtx44 m, char axis, f32 rad) {
+static void PSMTX44RotRad(Mtx44 m, char axis, f32 rad) {
     f32 sinA;
     f32 cosA;
 
@@ -628,7 +630,7 @@ void PSMTX44RotRad(Mtx44 m, char axis, f32 rad) {
     PSMTX44RotTrig(m, axis, sinA, cosA);
 }
 
-void C_MTX44RotTrig(Mtx44 m, char axis, f32 sinA, f32 cosA) {
+static void C_MTX44RotTrig(Mtx44 m, char axis, f32 sinA, f32 cosA) {
     ASSERTMSGLINE(1163, m, "C_MTX44RotTrig():  NULL Mtx44Ptr 'm' ");
 
     axis |= 0x20;
@@ -693,7 +695,7 @@ void C_MTX44RotTrig(Mtx44 m, char axis, f32 sinA, f32 cosA) {
     }
 }
 
-void PSMTX44RotTrig(__REGISTER Mtx44 m, __REGISTER char axis, __REGISTER f32 sinA, __REGISTER f32 cosA) {
+static void PSMTX44RotTrig(__REGISTER Mtx44 m, __REGISTER char axis, __REGISTER f32 sinA, __REGISTER f32 cosA) {
     __REGISTER f32 ftmp0;
     __REGISTER f32 ftmp1;
     __REGISTER f32 ftmp2;
@@ -761,7 +763,7 @@ void PSMTX44RotTrig(__REGISTER Mtx44 m, __REGISTER char axis, __REGISTER f32 sin
     }
 }
 
-void C_MTX44RotAxisRad(Mtx44 m, const Vec* axis, f32 rad) {
+static void C_MTX44RotAxisRad(Mtx44 m, const Vec* axis, f32 rad) {
     Vec vN;
     f32 s;
     f32 c;
@@ -876,7 +878,7 @@ static void __PSMTX44RotAxisRadInternal(__REGISTER Mtx44 m, const __REGISTER Vec
     }
 }
 
-void PSMTX44RotAxisRad(Mtx44 m, const Vec* axis, f32 rad) {
+static void PSMTX44RotAxisRad(Mtx44 m, const Vec* axis, f32 rad) {
     f32 sinT, cosT;
 
     sinT = sinf(rad);
