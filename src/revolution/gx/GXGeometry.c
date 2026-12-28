@@ -74,7 +74,7 @@ void __GXSetDirtyState(void) {
     __GXData->dirtyState = 0;
 }
 
-static void __GXSetTexGen(u32 tgState) {
+static inline void __GXSetTexGen(u32 tgState) {
     u32 d, i, tgIndx = 0x1040;
     u32 dtgIndx = 0x1050;
 
@@ -98,7 +98,7 @@ static void __GXSetTexGen(u32 tgState) {
     }
 }
 
-static void __GXSetLightChan(u32 chState) {
+static inline void __GXSetLightChan(u32 chState) {
     u32 d, i, chIndx = 0x100E;
 
     if (chState & 0x1000000) {
@@ -120,7 +120,7 @@ static void __GXSetLightChan(u32 chState) {
     }
 }
 
-static void __GXSetAmbMat(u32 amState) {
+static inline void __GXSetAmbMat(u32 amState) {
     if (amState & 0x100) {
         GX_WRITE_XF_REG(0x100A, __GXData->ambColor[0], 0);
     }
@@ -180,7 +180,7 @@ void GXSetLineWidth(u8 width, GXTexOffset texOffsets) {
     __GXData->bpSentNot = 0;
 }
 
-void GXGetLineWidth(u8* width, GXTexOffset* texOffsets) {
+static void GXGetLineWidth(u8* width, GXTexOffset* texOffsets) {
     ASSERTMSGLINE(463, width != NULL && texOffsets != NULL, "GXGet*: invalid null pointer");
 
     *width      = SU_LPSIZE_GET_LSIZE(__GXData->lpSize);
@@ -195,7 +195,7 @@ void GXSetPointSize(u8 pointSize, GXTexOffset texOffsets) {
     __GXData->bpSentNot = 0;
 }
 
-void GXGetPointSize(u8* pointSize, GXTexOffset* texOffsets) {
+static void GXGetPointSize(u8* pointSize, GXTexOffset* texOffsets) {
     ASSERTMSGLINE(507, pointSize != NULL && texOffsets != NULL, "GXGet*: invalid null pointer");
 
     *pointSize  = SU_LPSIZE_GET_PSIZE(__GXData->lpSize);
@@ -224,15 +224,14 @@ void GXSetCullMode(GXCullMode mode) {
     default:            hwMode = mode;          break;
     }
 #else
-    hwMode = (mode >> 1) & 1;
-    __rlwimi(hwMode, mode, 1, 30, 30);
+    hwMode = ((mode & 1) << 1) | ((mode & 2) >> 1);
 #endif
 
     SC_GEN_MODE_SET_REJECT_EN(577, __GXData->genMode, hwMode);
     __GXData->dirtyState |= 4;
 }
 
-void GXGetCullMode(GXCullMode* mode) {
+static void GXGetCullMode(GXCullMode* mode) {
 #if DEBUG
     GXCullMode hwMode = GEN_MODE_GET_REJECT_EN(__GXData->genMode);
 
