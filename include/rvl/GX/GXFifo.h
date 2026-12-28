@@ -14,7 +14,7 @@ void GXInitFifoBase(GXFifoObj *fifo, void *base, u32 size);
 void GXInitFifoPtrs(GXFifoObj *fifo, void *readPtr, void *writePtr);
 void GXInitFifoLimits(GXFifoObj *fifo, u32 hiWatermark, u32 loWatermark);
 void GXSetCPUFifo(GXFifoObj *fifo);
-GXFifoObj *GXGetCPUFifo(void);
+GXBool GXGetCPUFifo(GXFifoObj *fifo);
 void GXSetGPFifo(GXFifoObj *fifo);
 GXFifoObj *GXGetGPFifo(void);
 void GXGetGPStatus(GXBool *overhi, GXBool *underlow, GXBool *readIdle, GXBool *cmdIdle, GXBool *brkpt);
@@ -23,13 +23,8 @@ void *GXGetFifoBase(const GXFifoObj *fifo);
 u32 GXGetFifoSize(const GXFifoObj *fifo);
 void GXGetFifoLimits(const GXFifoObj *fifo, u32 *hi, u32 *lo);
 
-static inline u32 GXGetFifoCount(GXFifoObj *fifo) {
-    return ((__GXFifoObj *)fifo)->count;
-}
-
-static inline u8 GXGetFifoWrap(GXFifoObj *fifo) {
-    return ((__GXFifoObj *)fifo)->wrap;
-}
+u32 GXGetFifoCount(GXFifoObj *fifo);
+u8 GXGetFifoWrap(GXFifoObj *fifo);
 
 GXBreakPtCallback GXSetBreakPtCallback(GXBreakPtCallback callback);
 void GXEnableBreakPt(void *break_pt);

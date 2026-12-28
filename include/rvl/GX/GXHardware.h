@@ -136,8 +136,8 @@ extern volatile void *__memReg;
 #define PI_REG_CPBAS 0x0C
 #define PI_REG_CPTOP 0x10
 #define PI_REG_CPWRT 0x14
-#define PI_CPWRT_REG_CPWRT_MASK 0x003FFFE0
-#define PI_CPWRT_REG_CPWRAP_MASK 0x04000000
+#define PI_CPWRT_REG_CPWRT_MASK 0x1FFFFFE0
+#define PI_CPWRT_REG_CPWRAP_MASK 0x20000000
 
 /**
  * FIFO commands
@@ -471,10 +471,10 @@ typedef enum {
 #define CP_VAT_REG_C_GET_TEX7SHFT(reg) GX_CP_GET_VAT_GROUP2_TXC7_SHIFT(reg)
 
 #define SC_CP_REG_ENABLE_SET_FIFORD(line, reg, v) SC_SET_FIELD(line, reg, 1, 0, v)
-#define SC_CP_REG_ENABLE_SET_WRPTRINC(line, reg, v) SC_SET_FIELD(line, reg, 1, 1, v)
+#define SC_CP_REG_ENABLE_SET_WRPTRINC(line, reg, v) SC_SET_FIELD(line, reg, 1, 4, v)
 #define SC_CP_REG_ENABLE_SET_OVFLINT(line, reg, v) SC_SET_FIELD(line, reg, 1, 2, v)
 #define SC_CP_REG_ENABLE_SET_UNFLINT(line, reg, v) SC_SET_FIELD(line, reg, 1, 3, v)
-#define SC_CP_REG_ENABLE_SET_FIFOBRK(line, reg, v) SC_SET_FIELD(line, reg, 1, 4, v)
+#define SC_CP_REG_ENABLE_SET_FIFOBRK(line, reg, v) SC_SET_FIELD(line, reg, 1, 1, v)
 #define SC_CP_REG_ENABLE_SET_FIFOBRKINT(line, reg, v) SC_SET_FIELD(line, reg, 1, 5, v)
 #define SC_CP_REG_CLR_SET_OVFLINT(line, reg, v) SC_SET_FIELD(line, reg, 1, 0, v)
 #define SC_CP_REG_CLR_SET_UNFLINT(line, reg, v) SC_SET_FIELD(line, reg, 1, 1, v)
@@ -654,8 +654,8 @@ typedef enum {
 #define SC_PE_CHICKEN_SET_RID(line, reg, v) SC_SET_FIELD(line, reg, 8, 24, v)
 #define SC_PE_CONTROL_SET_RID(line, reg, v) SC_SET_FIELD(line, reg, 8, 24, v)
 #define SC_PE_COPY_CMD_SET_GAMMA(line, reg, v) SC_SET_FIELD(line, reg, 2, 7, v)
-#define SC_PI_CPWRT_REG_SET_CPWRT(line, reg, v) SC_SET_FIELD(line, reg, 21, 5, v)
-#define SC_PI_CPWRT_REG_SET_CPWRAP(line, reg, v) SC_SET_FIELD(line, reg, 1, 26, v)
+#define SC_PI_CPWRT_REG_SET_CPWRT(line, reg, v) SC_SET_FIELD(line, reg, 24, 5, v)
+#define SC_PI_CPWRT_REG_SET_CPWRAP(line, reg, v) SC_SET_FIELD(line, reg, 1, 29, v)
 
 /* XF register fields */
 #define SC_XF_ERROR_F_SET_CTEX_BUG_ENABLE(line, reg, v) SC_SET_FIELD(line, reg, 1, 0, v)

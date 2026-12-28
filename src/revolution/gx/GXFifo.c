@@ -4,17 +4,17 @@
 
 #define TOPHYSICAL(a) (((u32)a) & 0x3FFFFFFF)
 
-static __GXFifoObj CPUFifo;
-static __GXFifoObj GPFifo;
-static GXBool CPUFifoReady = FALSE;
-static GXBool GPFifoReady = FALSE;
+__GXFifoObj CPUFifo;
+__GXFifoObj GPFifo;
+GXBool CPUFifoReady = FALSE;
+GXBool GPFifoReady = FALSE;
 
-static GXBool CPGPLinked;
-static OSThread* __GXCurrentThread;
-static BOOL GXOverflowSuspendInProgress;
-static GXBreakPtCallback BreakPointCB;
+GXBool CPGPLinked;
+OSThread* __GXCurrentThread;
+BOOL GXOverflowSuspendInProgress;
+GXBreakPtCallback BreakPointCB;
 void* __GXCurrentBP;
-static u32 __GXOverflowCount;
+u32 __GXOverflowCount;
 
 #if DEBUG
 static BOOL IsWGPipeRedirected;
@@ -107,7 +107,7 @@ void GXInitFifoBase(GXFifoObj* fifo, void* base, u32 size) {
     GXInitFifoPtrs(fifo, base, base);
 }
 
-void GXInitFifoPtrs(GXFifoObj* fifo, void* readPtr, void* writePtr) {
+static void GXInitFifoPtrs(GXFifoObj* fifo, void* readPtr, void* writePtr) {
     __GXFifoObj* realFifo = (__GXFifoObj *)fifo;
     BOOL enabled;
 
@@ -126,7 +126,7 @@ void GXInitFifoPtrs(GXFifoObj* fifo, void* readPtr, void* writePtr) {
     OSRestoreInterrupts(enabled);
 }
 
-void GXInitFifoLimits(GXFifoObj* fifo, u32 hiWatermark, u32 loWatermark) {
+static void GXInitFifoLimits(GXFifoObj* fifo, u32 hiWatermark, u32 loWatermark) {
     __GXFifoObj* realFifo = (__GXFifoObj*)fifo;
 
     ASSERTMSGLINE(674, (hiWatermark & 0x1F) == 0, "GXInitFifoLimits: hiWatermark not 32B aligned");
@@ -364,24 +364,41 @@ void GXGetGPStatus(GXBool* overhi, GXBool* underlow, GXBool* readIdle, GXBool* c
     *brkpt = (u8)CP_REG_STATUS_GET_FIFOBRK(__GXData->cpStatus);
 }
 
-void GXGetFifoPtrs(GXFifoObj* fifo, void** readPtr, void** writePtr) {
+GXBool GXGetCPUFifo(GXFifoObj* fifo) {
+    if (!CPUFifoReady) {
+        return GX_FALSE;
+    }
+    __GXSaveFifo();
+    *(__GXFifoObj*)fifo = CPUFifo;
+    return GX_TRUE;
+}
+
+u32 GXGetFifoCount(GXFifoObj* fifo) {
+    return ((__GXFifoObj*)fifo)->count;
+}
+
+u8 GXGetFifoWrap(GXFifoObj* fifo) {
+    return ((__GXFifoObj*)fifo)->wrap;
+}
+
+static void GXGetFifoPtrs(GXFifoObj* fifo, void** readPtr, void** writePtr) {
     __GXFifoObj* realFifo = (__GXFifoObj*)fifo;
     *readPtr = realFifo->rdPtr;
     *writePtr = realFifo->wrPtr;
 }
 
-void* GXGetFifoBase(const GXFifoObj* fifo) {
+static void* GXGetFifoBase(const GXFifoObj* fifo) {
     __GXFifoObj* realFifo = (__GXFifoObj*)fifo;
 
     return realFifo->base;
 }
 
-u32 GXGetFifoSize(const GXFifoObj* fifo) {
+static u32 GXGetFifoSize(const GXFifoObj* fifo) {
     __GXFifoObj* realFifo = (__GXFifoObj*)fifo;
     return realFifo->size;
 }
 
-void GXGetFifoLimits(const GXFifoObj* fifo, u32* hi, u32* lo) {
+static void GXGetFifoLimits(const GXFifoObj* fifo, u32* hi, u32* lo) {
     __GXFifoObj* realFifo = (__GXFifoObj*)fifo;
     *hi = realFifo->hiWatermark;
     *lo = realFifo->loWatermark;
@@ -398,7 +415,7 @@ GXBreakPtCallback GXSetBreakPtCallback(GXBreakPtCallback cb) {
 
 void* __GXCurrentBP;
 
-void GXEnableBreakPt(void* break_pt) {
+static void GXEnableBreakPt(void* break_pt) {
     BOOL enabled = OSDisableInterrupts();
 
     __GXFifoReadDisable();
@@ -415,7 +432,7 @@ void GXEnableBreakPt(void* break_pt) {
     OSRestoreInterrupts(enabled);
 }
 
-void GXDisableBreakPt(void) {
+static void GXDisableBreakPt(void) {
     BOOL enabled = OSDisableInterrupts();
 
     SC_CP_REG_ENABLE_SET_FIFOBRK(0, __GXData->cpEnable, 0);
@@ -521,19 +538,15 @@ OSThread* GXGetCurrentGXThread(void) {
     return __GXCurrentThread;
 }
 
-GXFifoObj* GXGetCPUFifo(void) {
-    return (GXFifoObj*)&CPUFifo;
-}
-
-GXFifoObj* GXGetGPFifo(void) {
+static GXFifoObj* GXGetGPFifo(void) {
     return (GXFifoObj*)&GPFifo;
 }
 
-u32 GXGetOverflowCount(void) {
+static u32 GXGetOverflowCount(void) {
     return __GXOverflowCount;
 }
 
-u32 GXResetOverflowCount(void) {
+static u32 GXResetOverflowCount(void) {
     u32 oldcount;
 
     oldcount = __GXOverflowCount;
@@ -542,7 +555,7 @@ u32 GXResetOverflowCount(void) {
 }
 
 // NONMATCHING
-volatile void* GXRedirectWriteGatherPipe(void* ptr) {
+static volatile void* GXRedirectWriteGatherPipe(void* ptr) {
     u32 reg = 0;
     BOOL enabled = OSDisableInterrupts();
 
@@ -577,7 +590,7 @@ volatile void* GXRedirectWriteGatherPipe(void* ptr) {
 }
 
 // NONMATCHING
-void GXRestoreWriteGatherPipe(void) {
+static void GXRestoreWriteGatherPipe(void) {
     u32 reg = 0;
     u32 i;
     BOOL enabled;
