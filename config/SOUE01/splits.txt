@@ -3461,7 +3461,7 @@ revolution/mtx/vec.c:
 
 revolution/mtx/quat.c:
 	.text       start:0x803B9590 end:0x803B98FC align:16
-	.rodata     start:0x804F5308 end:0x804F5318
+	.rodata     start:0x804F5308 end:0x804F5314
 	.sdata2     start:0x8057E788 end:0x8057E798
 
 revolution/gx/GXInit.c:

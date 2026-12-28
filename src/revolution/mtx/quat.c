@@ -1,6 +1,8 @@
 #include <rvl/mtx.h>
+#include <rvl/os.h>
+#include <cmath>
 
-void C_QUATAdd(const Quaternion* p, const Quaternion* q, Quaternion* r) {
+static void C_QUATAdd(const Quaternion* p, const Quaternion* q, Quaternion* r) {
     ASSERTMSGLINE(77, p, "QUATAdd():  NULL QuaternionPtr 'p' ");
     ASSERTMSGLINE(78, q, "QUATAdd():  NULL QuaternionPtr 'q' ");
     ASSERTMSGLINE(79, r, "QUATAdd():  NULL QuaternionPtr 'r' ");
@@ -11,7 +13,7 @@ void C_QUATAdd(const Quaternion* p, const Quaternion* q, Quaternion* r) {
     r->w = p->w + q->w;
 }
 
-void PSQUATAdd(const __REGISTER Quaternion* p, const __REGISTER Quaternion* q, __REGISTER Quaternion* r) {
+static void PSQUATAdd(const __REGISTER Quaternion* p, const __REGISTER Quaternion* q, __REGISTER Quaternion* r) {
     __REGISTER f32 pxy, qxy, rxy, pzw, qzw, rzw;
 
     asm {
@@ -26,7 +28,7 @@ void PSQUATAdd(const __REGISTER Quaternion* p, const __REGISTER Quaternion* q, _
     }
 }
 
-void C_QUATSubtract(const Quaternion* p, const Quaternion* q, Quaternion* r) {
+static void C_QUATSubtract(const Quaternion* p, const Quaternion* q, Quaternion* r) {
     ASSERTMSGLINE(133, p, "QUATSubtract():  NULL QuaternionPtr 'p' ");
     ASSERTMSGLINE(134, q, "QUATSubtract():  NULL QuaternionPtr 'q' ");
     ASSERTMSGLINE(135, r, "QUATSubtract():  NULL QuaternionPtr 'r' ");
@@ -37,7 +39,7 @@ void C_QUATSubtract(const Quaternion* p, const Quaternion* q, Quaternion* r) {
     r->w = p->w - q->w;
 }
 
-void PSQUATSubtract(const __REGISTER Quaternion* p, const __REGISTER Quaternion* q, __REGISTER Quaternion* r) {
+static void PSQUATSubtract(const __REGISTER Quaternion* p, const __REGISTER Quaternion* q, __REGISTER Quaternion* r) {
     __REGISTER f32 pxy, qxy, rxy, pzw, qzw, rzw;
 
     asm {
@@ -52,7 +54,7 @@ void PSQUATSubtract(const __REGISTER Quaternion* p, const __REGISTER Quaternion*
     }
 }
 
-void C_QUATMultiply(const Quaternion* p, const Quaternion* q, Quaternion* pq) {
+static void C_QUATMultiply(const Quaternion* p, const Quaternion* q, Quaternion* pq) {
     Quaternion* r;
     Quaternion pqTmp;
 
@@ -76,7 +78,7 @@ void C_QUATMultiply(const Quaternion* p, const Quaternion* q, Quaternion* pq) {
     }
 }
 
-void PSQUATMultiply(const __REGISTER Quaternion* p, const __REGISTER Quaternion* q, __REGISTER Quaternion* pq) {
+static void PSQUATMultiply(const __REGISTER Quaternion* p, const __REGISTER Quaternion* q, __REGISTER Quaternion* pq) {
     __REGISTER f32 pxy, pzw;
     __REGISTER f32 qxy, qzw;
     __REGISTER f32 pnxy, pnzw, pnxny, pnznw;
@@ -109,7 +111,7 @@ void PSQUATMultiply(const __REGISTER Quaternion* p, const __REGISTER Quaternion*
     }
 }
 
-void C_QUATScale(const Quaternion* q, Quaternion* r, f32 scale) {
+static void C_QUATScale(const Quaternion* q, Quaternion* r, f32 scale) {
     ASSERTMSGLINE(306, q, "QUATScale():  NULL QuaternionPtr 'q' ");
     ASSERTMSGLINE(307, r, "QUATScale():  NULL QuaternionPtr 'r' ");
 
@@ -119,7 +121,7 @@ void C_QUATScale(const Quaternion* q, Quaternion* r, f32 scale) {
     r->w = q->w * scale;
 }
 
-void PSQUATScale(const __REGISTER Quaternion* q, __REGISTER Quaternion* r, __REGISTER f32 scale) {
+static void PSQUATScale(const __REGISTER Quaternion* q, __REGISTER Quaternion* r, __REGISTER f32 scale) {
     __REGISTER f32 rxy, rzw;
     
     asm {
@@ -132,14 +134,14 @@ void PSQUATScale(const __REGISTER Quaternion* q, __REGISTER Quaternion* r, __REG
     }
 }
 
-f32 C_QUATDotProduct(const Quaternion* p, const Quaternion* q) {
+static f32 C_QUATDotProduct(const Quaternion* p, const Quaternion* q) {
     ASSERTMSGLINE(357, p, "QUATDotProduct():  NULL QuaternionPtr 'p' ");
     ASSERTMSGLINE(358, q, "QUATDotProduct():  NULL QuaternionPtr 'q' ");
 
     return (q->x * p->x) + (q->y * p->y) + (q->z * p->z) + (q->w * p->w);
 }
 
-f32 PSQUATDotProduct(const __REGISTER Quaternion* p, const __REGISTER Quaternion* q) {
+static f32 PSQUATDotProduct(const __REGISTER Quaternion* p, const __REGISTER Quaternion* q) {
     __REGISTER f32 pxy, pzw, qxy, qzw, dp;
 
     asm {
@@ -155,7 +157,7 @@ f32 PSQUATDotProduct(const __REGISTER Quaternion* p, const __REGISTER Quaternion
     return dp;
 }
 
-void C_QUATNormalize(const Quaternion* src, Quaternion* unit) {
+static void C_QUATNormalize(const Quaternion* src, Quaternion* unit) {
     f32 mag;
     ASSERTMSGLINE(407, src, "QUATNormalize():  NULL QuaternionPtr 'src' ");
     ASSERTMSGLINE(408, unit, "QUATNormalize():  NULL QuaternionPtr 'unit' ");
@@ -173,7 +175,7 @@ void C_QUATNormalize(const Quaternion* src, Quaternion* unit) {
     }
 }
 
-void PSQUATNormalize(const __REGISTER Quaternion* src, __REGISTER Quaternion* unit) {
+static void PSQUATNormalize(const __REGISTER Quaternion* src, __REGISTER Quaternion* unit) {
     __REGISTER f32 sxy, szw;
     __REGISTER f32 mag, rsqmag;
     __REGISTER f32 diff;
@@ -205,7 +207,7 @@ void PSQUATNormalize(const __REGISTER Quaternion* src, __REGISTER Quaternion* un
     }
 }
 
-void C_QUATInverse(const Quaternion* src, Quaternion* inv) {
+static void C_QUATInverse(const Quaternion* src, Quaternion* inv) {
     f32 mag, norminv;
     ASSERTMSGLINE(498, src, "QUATInverse():  NULL QuaternionPtr 'src' ");
     ASSERTMSGLINE(499, inv, "QUATInverse():  NULL QuaternionPtr 'inv' ");
@@ -222,7 +224,7 @@ void C_QUATInverse(const Quaternion* src, Quaternion* inv) {
     inv->w =  src->w * norminv;
 }
 
-void PSQUATInverse(const __REGISTER Quaternion* src, __REGISTER Quaternion* inv) {
+static void PSQUATInverse(const __REGISTER Quaternion* src, __REGISTER Quaternion* inv) {
     __REGISTER f32 sxy, szw;
     __REGISTER f32 izz, iww;
     __REGISTER f32 mag, nmag;
@@ -260,7 +262,7 @@ void PSQUATInverse(const __REGISTER Quaternion* src, __REGISTER Quaternion* inv)
     }
 }
 
-void C_QUATDivide(const Quaternion* p, const Quaternion* q, Quaternion* r) {
+static void C_QUATDivide(const Quaternion* p, const Quaternion* q, Quaternion* r) {
     Quaternion qtmp;
     ASSERTMSGLINE(606, p, "QUATDivide():  NULL QuaternionPtr 'p' ");
     ASSERTMSGLINE(607, q, "QUATDivide():  NULL QuaternionPtr 'q' ");
@@ -270,14 +272,14 @@ void C_QUATDivide(const Quaternion* p, const Quaternion* q, Quaternion* r) {
     C_QUATMultiply(&qtmp, p, r);
 }
 
-void PSQUATDivide(const Quaternion* p, const Quaternion* q, Quaternion* r) {
+static void PSQUATDivide(const Quaternion* p, const Quaternion* q, Quaternion* r) {
     Quaternion qtmp;
 
     PSQUATInverse(q, &qtmp);
     PSQUATMultiply(&qtmp, p, r);
 }
 
-void C_QUATExp(const Quaternion* q, Quaternion* r)  {
+static void C_QUATExp(const Quaternion* q, Quaternion* r)  {
     f32 theta, scale;
     ASSERTMSGLINE(643, q, "QUATExp():  NULL QuaternionPtr 'q' ");
     ASSERTMSGLINE(644, r, "QUATExp():  NULL QuaternionPtr 'r' ");
@@ -296,7 +298,7 @@ void C_QUATExp(const Quaternion* q, Quaternion* r)  {
     r->w = cosf(theta);
 }
 
-void C_QUATLogN(const Quaternion* q, Quaternion* r) {
+static void C_QUATLogN(const Quaternion* q, Quaternion* r) {
     f32 theta, scale, mag;
     ASSERTMSGLINE(676, q, "QUATLogN():  NULL QuaternionPtr 'q' ");
     ASSERTMSGLINE(677, r, "QUATLogN():  NULL QuaternionPtr 'r' ");
@@ -321,7 +323,7 @@ void C_QUATLogN(const Quaternion* q, Quaternion* r) {
     r->w = 0.0f;
 }
 
-void C_QUATMakeClosest(const Quaternion* q, const Quaternion* qto, Quaternion* r) {
+static void C_QUATMakeClosest(const Quaternion* q, const Quaternion* qto, Quaternion* r) {
     f32 dot;
     ASSERTMSGLINE(722, q, "QUATMakeClosest():  NULL QuaternionPtr 'q' ");
     ASSERTMSGLINE(723, qto, "QUATMakeClosest():  NULL QuaternionPtr 'qto' ");
@@ -338,7 +340,7 @@ void C_QUATMakeClosest(const Quaternion* q, const Quaternion* qto, Quaternion* r
     }
 }
 
-void C_QUATRotAxisRad(Quaternion* r, const Vec* axis, f32 rad) {
+static void C_QUATRotAxisRad(Quaternion* r, const Vec* axis, f32 rad) {
     f32 half, sh, ch;
     Vec nAxis;
 
@@ -363,6 +365,7 @@ void C_QUATMtx(Quaternion* r, const Mtx m) {
     s32 nxt[3] = {1, 2, 0};
     f32 q[3];
 
+    (void)1.0f; // preserve target .sdata2 literal ordering
     ASSERTMSGLINE(791, r, "QUATMtx():  NULL QuaternionPtr 'r' ");
     ASSERTMSGLINE(792, m, "QUATMtx():  NULL MtxPtr 'm' ");
 
@@ -405,7 +408,7 @@ void C_QUATMtx(Quaternion* r, const Mtx m) {
     }
 }
 
-void C_QUATLerp(const Quaternion* p, const Quaternion* q, Quaternion* r, f32 t) {
+static void C_QUATLerp(const Quaternion* p, const Quaternion* q, Quaternion* r, f32 t) {
     ASSERTMSGLINE(842, p, "QUATLerp():  NULL QuaternionPtr 'p' ");
     ASSERTMSGLINE(843, q, "QUATLerp():  NULL QuaternionPtr 'q' ");
     ASSERTMSGLINE(844, r, "QUATLerp():  NULL QuaternionPtr 'r' ");
@@ -449,7 +452,7 @@ void C_QUATSlerp(const Quaternion* p, const Quaternion* q, Quaternion* r, f32 t)
     r->w = (tp * p->w) + (tq * q->w);
 }
 
-void C_QUATSquad(const Quaternion* p, const Quaternion* a, const Quaternion* b, const Quaternion* q, Quaternion* r, f32 t) {
+static void C_QUATSquad(const Quaternion* p, const Quaternion* a, const Quaternion* b, const Quaternion* q, Quaternion* r, f32 t) {
     Quaternion pq, ab;
     f32 t2;
 
@@ -465,7 +468,7 @@ void C_QUATSquad(const Quaternion* p, const Quaternion* a, const Quaternion* b, 
     C_QUATSlerp(&pq, &ab, r, t2);
 }
 
-void C_QUATCompA(const Quaternion* qprev, const Quaternion* q, const Quaternion* qnext, Quaternion* a) {
+static void C_QUATCompA(const Quaternion* qprev, const Quaternion* q, const Quaternion* qnext, Quaternion* a) {
     Quaternion qm, qp, lqm, lqp, qpqm, exq;
 
     ASSERTMSGLINE(958, qprev, "QUATCompA():  NULL QuaternionPtr 'qprev' ");
