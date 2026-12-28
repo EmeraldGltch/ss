@@ -1477,7 +1477,7 @@ config.libs = [
             Object(Matching, "revolution/vi/vi.c"),
             Object(Matching, "revolution/vi/i2c.c"),
             Object(Matching, "revolution/vi/vi3in1.c"),
-            Object(NonMatching, "revolution/mtx/mtx.c"),
+            Object(Matching, "revolution/mtx/mtx.c"),
             Object(NonMatching, "revolution/mtx/mtxvec.c"),
             Object(NonMatching, "revolution/mtx/mtx44.c"),
             Object(NonMatching, "revolution/mtx/vec.c"),

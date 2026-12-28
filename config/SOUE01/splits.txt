@@ -3446,7 +3446,7 @@ revolution/vi/vi3in1.c:
 revolution/mtx/mtx.c:
 	.text       start:0x803B7F40 end:0x803B8CF8 align:16
 	.sdata      start:0x805749F8 end:0x80574A00
-	.sdata2     start:0x8057E738 end:0x8057E758
+	.sdata2     start:0x8057E738 end:0x8057E754
 
 revolution/mtx/mtxvec.c:
 	.text       start:0x803B8D00 end:0x803B8ED8 align:16

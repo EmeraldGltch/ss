@@ -1,11 +1,13 @@
 #include <rvl/mtx.h>
+#include <rvl/os.h>
+#include <cmath>
 
 static f32 Unit01[2] = {
     0.0f,
     1.0f
 };
 
-void C_MTXIdentity(Mtx m) {
+static void C_MTXIdentity(Mtx m) {
     ASSERTMSGLINE(203, m, "MtxIdentity():  NULL Mtx 'm' ");
     m[0][0] = 1;
     m[0][1] = 0;
@@ -22,10 +24,12 @@ void C_MTXIdentity(Mtx m) {
 }
 
 void PSMTXIdentity(__REGISTER Mtx m) {
-    __REGISTER f32 c_zero = 0.0f;
-    __REGISTER f32 c_one = 1.0f;
+    __REGISTER f32 c_zero;
+    __REGISTER f32 c_one;
     __REGISTER f32 c_01;
     __REGISTER f32 c_10;
+    c_one = 1.0f;
+    c_zero = 0.0f;
 
     asm {
         psq_st c_zero, 8(m), 0, 0
@@ -39,7 +43,7 @@ void PSMTXIdentity(__REGISTER Mtx m) {
     }
 }
 
-void C_MTXCopy(const Mtx src, Mtx dst) {
+static void C_MTXCopy(const Mtx src, Mtx dst) {
     ASSERTMSGLINE(264, src, "MTXCopy():  NULL MtxPtr 'src' ");
     ASSERTMSGLINE(265, dst, "MTXCopy():  NULL MtxPtr 'dst' ");
     if (src != dst) {
@@ -73,7 +77,7 @@ asm void PSMTXCopy(const __REGISTER Mtx src, __REGISTER Mtx dst) {
     psq_st f5, 40(dst), 0, 0
 }
 
-void C_MTXConcat(const Mtx a, const Mtx b, Mtx ab) {
+static void C_MTXConcat(const Mtx a, const Mtx b, Mtx ab) {
     Mtx mTmp;
     MtxPtr m;
 
@@ -162,7 +166,7 @@ asm void PSMTXConcat(const __REGISTER Mtx a, const __REGISTER Mtx b, __REGISTER 
     blr
 }
 
-void C_MTXConcatArray(const Mtx a, const Mtx* srcBase, Mtx* dstBase, u32 count) {
+static void C_MTXConcatArray(const Mtx a, const Mtx* srcBase, Mtx* dstBase, u32 count) {
     u32 i;
 
     ASSERTMSGLINE(580, a != 0, "MTXConcatArray(): NULL MtxPtr 'a' ");
@@ -275,7 +279,7 @@ void PSMTXConcatArray(const __REGISTER Mtx a, const __REGISTER Mtx* srcBase, __R
 #pragma pop
 #endif
 
-void C_MTXTranspose(const Mtx src, Mtx xPose) {
+static void C_MTXTranspose(const Mtx src, Mtx xPose) {
     Mtx mTmp;
     MtxPtr m;
 
@@ -305,7 +309,7 @@ void C_MTXTranspose(const Mtx src, Mtx xPose) {
     }
 }
 
-void PSMTXTranspose(const __REGISTER Mtx src, __REGISTER Mtx xPose) {
+static void PSMTXTranspose(const __REGISTER Mtx src, __REGISTER Mtx xPose) {
     __REGISTER f32 c_zero = 0;
     __REGISTER f32 row0a;
     __REGISTER f32 row1a;
@@ -341,7 +345,7 @@ void PSMTXTranspose(const __REGISTER Mtx src, __REGISTER Mtx xPose) {
     xPose[2][2] = row0b;
 }
 
-u32 C_MTXInverse(const Mtx src, Mtx inv) {
+static u32 C_MTXInverse(const Mtx src, Mtx inv) {
     Mtx mTmp;
     MtxPtr m;
     f32 det;
@@ -451,7 +455,7 @@ skip_return:
     li r3, 1
 }
 
-u32 C_MTXInvXpose(const Mtx src, Mtx invX) {
+static u32 C_MTXInvXpose(const Mtx src, Mtx invX) {
     Mtx mTmp;
     MtxPtr m;
     f32 det;
@@ -511,45 +515,45 @@ asm u32 PSMTXInvXpose(const __REGISTER Mtx src, __REGISTER Mtx invX) {
 	ps_msub f11, f1, f7, f11
 	ps_mul f12, f1, f8
 	ps_msub f13, f3, f8, f13
-	ps_msub f12, f5, f6, f12
 	ps_mul f10, f3, f4
+	ps_msub f12, f5, f6, f12
+	ps_mul f7, f0, f13
 	ps_mul f9, f0, f5
 	ps_mul f8, f1, f2
+	ps_madd f7, f2, f12, f7
+	ps_sub f6, f6, f6
 	ps_msub f10, f2, f5, f10
+	ps_madd f7, f4, f11, f7
 	ps_msub f9, f1, f4, f9
 	ps_msub f8, f0, f3, f8
-	ps_mul f7, f0, f13
-	ps_sub f1, f1, f1
-	ps_madd f7, f2, f12, f7
-	ps_madd f7, f4, f11, f7
-	ps_cmpo0 cr0, f7, f1
+	ps_cmpo0 cr0, f7, f6
 	bne skip_return
 	li r3, 0
 	blr
 skip_return:
 	fres f0, f7
-	psq_st f1, 12(invX), 1, 0
-	ps_add f6, f0, f0
-	ps_mul f5, f0, f0
-	psq_st f1, 28(invX), 1, 0
-	ps_nmsub f0, f7, f5, f6
-	psq_st f1, 44(invX), 1, 0
+	psq_st f6, 12(invX), 1, 0
+	ps_add f4, f0, f0
+	ps_mul f5, f7, f0
+	psq_st f6, 28(invX), 1, 0
+	ps_nmsub f0, f0, f5, f4
+	psq_st f6, 44(invX), 1, 0
 	ps_muls0 f13, f13, f0
 	ps_muls0 f12, f12, f0
+	psq_st f13, 0(invX), 0, 0
 	ps_muls0 f11, f11, f0
-    psq_st f13, 0(invX), 0, 0
 	psq_st f12, 16(invX), 0, 0
 	ps_muls0 f10, f10, f0
-    ps_muls0 f9, f9, f0
 	psq_st f11, 32(invX), 0, 0
+	ps_muls0 f9, f9, f0
 	psq_st f10, 8(invX), 1, 0
 	ps_muls0 f8, f8, f0
-	li r3, 1
-    psq_st f9, 24(invX), 1, 0
+	psq_st f9, 24(invX), 1, 0
 	psq_st f8, 40(invX), 1, 0
+	li r3, 1
 }
 
-void C_MTXRotRad(Mtx m, char axis, f32 rad) {
+static void C_MTXRotRad(Mtx m, char axis, f32 rad) {
     f32 sinA;
     f32 cosA;
 
@@ -566,7 +570,7 @@ void PSMTXRotRad(Mtx m, char axis, f32 rad) {
     PSMTXRotTrig(m, axis, sinA, cosA);
 }
 
-void C_MTXRotTrig(Mtx m, char axis, f32 sinA, f32 cosA) {
+static void C_MTXRotTrig(Mtx m, char axis, f32 sinA, f32 cosA) {
     ASSERTMSGLINE(1501, m, "MTXRotTrig():  NULL MtxPtr 'm' ");
     switch(axis) {
         case 'x':
@@ -683,7 +687,46 @@ void PSMTXRotTrig(__REGISTER Mtx m, __REGISTER char axis, __REGISTER f32 sinA, _
 	}
 }
 
-static void __PSMTXRotAxisRadInternal(__REGISTER Mtx m, const __REGISTER Vec* axis, __REGISTER f32 sT, __REGISTER f32 cT) {
+void C_MTXRotAxisRad(Mtx m, const Vec* axis, f32 rad) {
+    Vec vN;
+    f32 s;
+    f32 c;
+    f32 t;
+    f32 x;
+    f32 y;
+    f32 z;
+    f32 xSq;
+    f32 ySq;
+    f32 zSq;
+
+    ASSERTMSGLINE(1676, m, "MTXRotAxisRad():  NULL MtxPtr 'm' ");
+    ASSERTMSGLINE(1677, axis, "MTXRotAxisRad():  NULL VecPtr 'axis' ");
+
+    s = sinf(rad);
+    c = cosf(rad);
+    t = 1 - c;
+    C_VECNormalize(axis, &vN);
+    x = vN.x;
+    y = vN.y;
+    z = vN.z;
+    xSq = (x * x);
+    ySq = (y * y);
+    zSq = (z * z);
+    m[0][0] = (c + (t * xSq));
+    m[0][1] = (y * (t * x)) - (s * z);
+    m[0][2] = (z * (t * x)) + (s * y);
+    m[0][3] = 0;
+    m[1][0] = ((y * (t * x)) + (s * z));
+    m[1][1] = (c + (t * ySq));
+    m[1][2] = ((z * (t * y)) - (s * x));
+    m[1][3] = 0;
+    m[2][0] = ((z * (t * x)) - (s * y));
+    m[2][1] = ((z * (t * y)) + (s * x));
+    m[2][2] = (c + (t * zSq));
+    m[2][3] = 0;
+}
+
+void __PSMTXRotAxisRadInternal(__REGISTER Mtx m, const __REGISTER Vec* axis, __REGISTER f32 sT, __REGISTER f32 cT) {
     __REGISTER f32 tT, fc0;
     __REGISTER f32 tmp0, tmp1, tmp2, tmp3, tmp4;
     __REGISTER f32 tmp5, tmp6, tmp7, tmp8, tmp9;
@@ -744,46 +787,7 @@ void PSMTXRotAxisRad(Mtx m, const Vec* axis, f32 rad) {
     __PSMTXRotAxisRadInternal(m, axis, sinT, cosT);
 }
 
-void C_MTXRotAxisRad(Mtx m, const Vec* axis, f32 rad) {
-    Vec vN;
-    f32 s;
-    f32 c;
-    f32 t;
-    f32 x;
-    f32 y;
-    f32 z;
-    f32 xSq;
-    f32 ySq;
-    f32 zSq;
-
-    ASSERTMSGLINE(1676, m, "MTXRotAxisRad():  NULL MtxPtr 'm' ");
-    ASSERTMSGLINE(1677, axis, "MTXRotAxisRad():  NULL VecPtr 'axis' ");
-
-    s = sinf(rad);
-    c = cosf(rad);
-    t = 1 - c;
-    C_VECNormalize(axis, &vN);
-    x = vN.x;
-    y = vN.y;
-    z = vN.z;
-    xSq = (x * x);
-    ySq = (y * y);
-    zSq = (z * z);
-    m[0][0] = (c + (t * xSq));
-    m[0][1] = (y * (t * x)) - (s * z);
-    m[0][2] = (z * (t * x)) + (s * y);
-    m[0][3] = 0;
-    m[1][0] = ((y * (t * x)) + (s * z));
-    m[1][1] = (c + (t * ySq));
-    m[1][2] = ((z * (t * y)) - (s * x));
-    m[1][3] = 0;
-    m[2][0] = ((z * (t * x)) - (s * y));
-    m[2][1] = ((z * (t * y)) + (s * x));
-    m[2][2] = (c + (t * zSq));
-    m[2][3] = 0;
-}
-
-void C_MTXTrans(Mtx m, f32 xT, f32 yT, f32 zT) {
+static void C_MTXTrans(Mtx m, f32 xT, f32 yT, f32 zT) {
     ASSERTMSGLINE(1865, m, "MTXTrans():  NULL MtxPtr 'm' ");
     m[0][0] = 1;
     m[0][1] = 0;
@@ -817,7 +821,7 @@ void PSMTXTrans(__REGISTER Mtx m, __REGISTER f32 xT, __REGISTER f32 yT, __REGIST
 	}
 }
 
-void C_MTXTransApply(const Mtx src, Mtx dst, f32 xT, f32 yT, f32 zT) {
+static void C_MTXTransApply(const Mtx src, Mtx dst, f32 xT, f32 yT, f32 zT) {
     ASSERTMSGLINE(1932, src, "MTXTransApply(): NULL MtxPtr 'src' ");
     ASSERTMSGLINE(1933, dst, "MTXTransApply(): NULL MtxPtr 'src' "); //! wrong assert string
 
@@ -861,7 +865,7 @@ asm void PSMTXTransApply(const __REGISTER Mtx src, __REGISTER Mtx dst, __REGISTE
     blr
 }
 
-void C_MTXScale(Mtx m, f32 xS, f32 yS, f32 zS) {
+static void C_MTXScale(Mtx m, f32 xS, f32 yS, f32 zS) {
     ASSERTMSGLINE(2007, m, "MTXScale():  NULL MtxPtr 'm' ");
     m[0][0] = xS;
     m[0][1] = 0;
@@ -892,7 +896,7 @@ void PSMTXScale(__REGISTER Mtx m, __REGISTER f32 xS, __REGISTER f32 yS, __REGIST
 	}
 }
 
-void C_MTXScaleApply(const Mtx src, Mtx dst, f32 xS, f32 yS, f32 zS) {
+static void C_MTXScaleApply(const Mtx src, Mtx dst, f32 xS, f32 yS, f32 zS) {
     ASSERTMSGLINE(2069, src, "MTXScaleApply(): NULL MtxPtr 'src' ");
     ASSERTMSGLINE(2070, dst, "MTXScaleApply(): NULL MtxPtr 'dst' ");
     dst[0][0] = (src[0][0] * xS);
@@ -935,7 +939,7 @@ asm void PSMTXScaleApply(const __REGISTER Mtx src, __REGISTER Mtx dst, __REGISTE
     blr
 }
 
-void C_MTXQuat(Mtx m, const Quaternion* q) {
+static void C_MTXQuat(Mtx m, const Quaternion* q) {
     f32 s;
     f32 xs;
     f32 ys;
@@ -1029,7 +1033,7 @@ void PSMTXQuat(__REGISTER Mtx m, const __REGISTER Quaternion* q) {
 	}
 }
 
-void C_MTXReflect(Mtx m, const Vec* p, const Vec* n) {
+static void C_MTXReflect(Mtx m, const Vec* p, const Vec* n) {
     f32 vxy;
     f32 vxz;
     f32 vyz;
@@ -1053,7 +1057,7 @@ void C_MTXReflect(Mtx m, const Vec* p, const Vec* n) {
     m[2][3] = (pdotn * n->z);
 }
 
-void PSMTXReflect(__REGISTER Mtx m, const __REGISTER Vec* p, const __REGISTER Vec* n) {
+static void PSMTXReflect(__REGISTER Mtx m, const __REGISTER Vec* p, const __REGISTER Vec* n) {
     __REGISTER f32 c_one;
     __REGISTER f32 vn_xy, vn_z1;
     __REGISTER f32 n2vn_xy, n2vn_z1;
