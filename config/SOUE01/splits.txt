@@ -3457,7 +3457,7 @@ revolution/mtx/mtx44.c:
 
 revolution/mtx/vec.c:
 	.text       start:0x803B9110 end:0x803B9584 align:16
-	.sdata2     start:0x8057E770 end:0x8057E788
+	.sdata2     start:0x8057E770 end:0x8057E784
 
 revolution/mtx/quat.c:
 	.text       start:0x803B9590 end:0x803B98FC align:16

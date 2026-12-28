@@ -1480,7 +1480,7 @@ config.libs = [
             Object(Matching, "revolution/mtx/mtx.c"),
             Object(Matching, "revolution/mtx/mtxvec.c"),
             Object(Matching, "revolution/mtx/mtx44.c"),
-            Object(NonMatching, "revolution/mtx/vec.c"),
+            Object(Matching, "revolution/mtx/vec.c"),
             Object(NonMatching, "revolution/mtx/quat.c"),
             Object(NonMatching, "revolution/gx/GXInit.c"),
             Object(NonMatching, "revolution/gx/GXFifo.c"),

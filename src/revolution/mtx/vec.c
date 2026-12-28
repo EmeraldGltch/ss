@@ -1,6 +1,8 @@
 #include <rvl/mtx.h>
+#include <rvl/os.h>
+#include <cmath>
 
-void C_VECAdd(const Vec* a, const Vec* b, Vec* ab) {
+static void C_VECAdd(const Vec* a, const Vec* b, Vec* ab) {
     ASSERTMSGLINE(114, a, "VECAdd():  NULL VecPtr 'a' ");
     ASSERTMSGLINE(115, b, "VECAdd():  NULL VecPtr 'b' ");
     ASSERTMSGLINE(116, ab, "VECAdd():  NULL VecPtr 'ab' ");
@@ -20,7 +22,7 @@ asm void PSVECAdd(const __REGISTER Vec* a, const __REGISTER Vec* b, __REGISTER V
     psq_st f7, Vec.z(ab), 1, 0
 }
 
-void C_VECSubtract(const Vec* a, const Vec* b, Vec* a_b) {
+static void C_VECSubtract(const Vec* a, const Vec* b, Vec* a_b) {
     ASSERTMSGLINE(183, a, "VECSubtract():  NULL VecPtr 'a' ");
     ASSERTMSGLINE(184, b, "VECSubtract():  NULL VecPtr 'b' ");
     ASSERTMSGLINE(185, a_b, "VECSubtract():  NULL VecPtr 'a_b' ");
@@ -40,7 +42,7 @@ asm void PSVECSubtract(const __REGISTER Vec* a, const __REGISTER Vec* b, __REGIS
     psq_st f7, Vec.z(a_b), 1, 0
 }
 
-void C_VECScale(const Vec* src, Vec* dst, f32 scale) {
+static void C_VECScale(const Vec* src, Vec* dst, f32 scale) {
     ASSERTMSGLINE(253, src, "VECScale():  NULL VecPtr 'src' ");
     ASSERTMSGLINE(254, dst, "VECScale():  NULL VecPtr 'dst' ");
     dst->x = (src->x * scale);
@@ -106,7 +108,7 @@ void PSVECNormalize(const __REGISTER Vec* src, __REGISTER Vec* unit) {
     }
 }
 
-f32 C_VECSquareMag(const Vec* v) {
+static f32 C_VECSquareMag(const Vec* v) {
     f32 sqmag;
 
     ASSERTMSGLINE(411, v, "VECMag():  NULL VecPtr 'v' ");
@@ -129,7 +131,7 @@ f32 PSVECSquareMag(const __REGISTER Vec* v) {
     return sqmag;
 }
 
-f32 C_VECMag(const Vec* v) {
+static f32 C_VECMag(const Vec* v) {
     return sqrtf(C_VECSquareMag(v));
 }
 
@@ -167,7 +169,7 @@ f32 PSVECMag(const __REGISTER Vec* v) {
     return sqmag;
 }
 
-f32 C_VECDotProduct(const Vec* a, const Vec* b) {
+static f32 C_VECDotProduct(const Vec* a, const Vec* b) {
     f32 dot;
 
     ASSERTMSGLINE(546, a, "VECDotProduct():  NULL VecPtr 'a' ");
@@ -186,7 +188,7 @@ asm f32 PSVECDotProduct(const __REGISTER Vec* a, const __REGISTER Vec* b) {
     ps_sum0 f1, f3, f2, f2
 }
 
-void C_VECCrossProduct(const Vec* a, const Vec* b, Vec* axb) {
+static void C_VECCrossProduct(const Vec* a, const Vec* b, Vec* axb) {
     Vec vTmp;
 
     ASSERTMSGLINE(608, a, "VECCrossProduct():  NULL VecPtr 'a' ");
@@ -268,7 +270,7 @@ void C_VECReflect(const Vec* src, const Vec* normal, Vec* dst) {
     VECNormalize(dst, dst);
 }
 
-f32 C_VECSquareDistance(const Vec* a, const Vec* b) {
+static f32 C_VECSquareDistance(const Vec* a, const Vec* b) {
     Vec diff;
 
     diff.x = a->x - b->x;
@@ -296,7 +298,7 @@ f32 PSVECSquareDistance(const __REGISTER Vec* a, const __REGISTER Vec* b) {
     return sqdist;
 }
 
-f32 C_VECDistance(const Vec* a, const Vec* b) {
+static f32 C_VECDistance(const Vec* a, const Vec* b) {
     return sqrtf(C_VECSquareDistance(a, b));
 }
 
