@@ -12,7 +12,7 @@ static void lowCallback(u32 intType) {
     lowDone = TRUE;
 }
 
-void __DVDShowDeviceErrorMessage(void);
+static void __DVDShowDeviceErrorMessage(void);
 
 BOOL __DVDCheckDevice(void) {
     u32 checkCode = 0x460A0000;
@@ -26,7 +26,7 @@ BOOL __DVDCheckDevice(void) {
 
     __OSGetIOSRev(&iosRev);
     
-    if (iosRev.verMajor < 30 || iosRev.verMajor >= 254) {
+    if (iosRev.idLo < 30 || iosRev.idLo >= 254) {
         return TRUE;
     }
 
@@ -173,7 +173,7 @@ const char* const __DVDDeviceErrorMessage[] = {
     "ongeoorloofd onderdeel gevonden."
 };
 
-void __DVDShowDeviceErrorMessage(void) {
+static void __DVDShowDeviceErrorMessage(void) {
     const char* message;
     const char* const* messageList;
     GXColor bg = { 0, 0, 0, 0 };
