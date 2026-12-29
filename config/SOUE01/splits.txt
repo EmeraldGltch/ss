@@ -3550,7 +3550,7 @@ revolution/dvd/dvd.c:
 
 revolution/dvd/dvdqueue.c:
 	.text       start:0x803C8870 end:0x803C8AF0 align:16
-	.bss        start:0x805EDCF0 end:0x805EDD20
+	.bss        start:0x805EDCF0 end:0x805EDD10
 
 revolution/dvd/dvderror.c:
 	.text       start:0x803C8AF0 end:0x803C9508 align:16

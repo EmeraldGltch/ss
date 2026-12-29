@@ -123,7 +123,7 @@ int __DVDDequeueWaitingQueue(DVDCommandBlock* block) {
     return 1;
 }
 
-int __DVDIsBlockInWaitingQueue(DVDCommandBlock* block) {
+static int __DVDIsBlockInWaitingQueue(DVDCommandBlock* block) {
     u32 i;
     DVDCommandBlock* start;
     DVDCommandBlock* q;
@@ -163,7 +163,7 @@ static char* CommandNames[16] = {
     "BS_CHANGE_DISK",
 };
 
-void DVDDumpWaitingQueue(void) {
+static void DVDDumpWaitingQueue(void) {
     u32 i;
     DVDCommandBlock* start;
     DVDCommandBlock* q;
