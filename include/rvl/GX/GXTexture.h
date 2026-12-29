@@ -73,7 +73,7 @@ u32 GXGetTexObjTlut(const GXTexObj *pTexObj);
 void *GXGetTexObjUserData(const GXTexObj *pTexObj);
 
 u32 GXGetTexBufferSize(u16 width, u16 height, u32 format, GXBool mipmap, u8 maxLod);
-void GXLoadTexObjPreLoaded(GXTexObj *pTexObj, GXTexRegion *pRegion, GXTexMapID map);
+void GXLoadTexObjPreLoaded(const GXTexObj *pTexObj, const GXTexRegion *pRegion, GXTexMapID map);
 void GXLoadTexObj(GXTexObj *pTexObj, GXTexMapID map);
 
 void GXInitTlutObj(GXTlutObj *pTlutObj, void *pLut, GXTlutFmt format, u16 numEntries);
@@ -81,7 +81,7 @@ void GXGetTlutObjAll(const GXTlutObj *pTlutObj, void **pData, GXTlutFmt *format,
 void *GXGetTlutObjData(const GXTlutObj *pTlutObj);
 GXTlutFmt GXGetTlutObjFmt(const GXTlutObj *pTlutObj);
 u16 GXGetTlutObjNumEntries(const GXTlutObj *pTlutObj);
-void GXLoadTlut(GXTlutObj *pTlutObj, u32 tlut_name);
+void GXLoadTlut(const GXTlutObj *pTlutObj, u32 tlut_name);
 
 void GXInitTexCacheRegion(
     GXTexRegion *pRegion, u8 is32bMipmap, u32 tmemEven, GXTexCacheSize sizeEven, u32 tmemOdd,

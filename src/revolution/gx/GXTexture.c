@@ -47,8 +47,8 @@ u8 GXTexImage1Ids[8] = { 0x8C, 0x8D, 0x8E, 0x8F, 0xAC, 0xAD, 0xAE, 0xAF };
 u8 GXTexImage2Ids[8] = { 0x90, 0x91, 0x92, 0x93, 0xB0, 0xB1, 0xB2, 0xB3 };
 u8 GXTexImage3Ids[8] = { 0x94, 0x95, 0x96, 0x97, 0xB4, 0xB5, 0xB6, 0xB7 };
 u8 GXTexTlutIds[8] = { 0x98, 0x99, 0x9A, 0x9B, 0xB8, 0xB9, 0xBA, 0xBB };
-static u8 GX2HWFiltConv[6] = { 0x00, 0x04, 0x01, 0x05, 0x02, 0x06 };
-static u8 HW2GXFiltConv[8] = { 0x00, 0x02, 0x04, 0x00, 0x01, 0x03, 0x05, 0x00 };
+u8 GX2HWFiltConv[6] = { 0x00, 0x04, 0x01, 0x05, 0x02, 0x06 };
+u8 HW2GXFiltConv[8] = { 0x00, 0x02, 0x04, 0x00, 0x01, 0x03, 0x05, 0x00 };
 
 static void __GXGetTexTileShift(GXTexFmt fmt, u32* rowTileS, u32* colTileS) {
     switch (fmt) {
@@ -65,7 +65,7 @@ static void __GXGetTexTileShift(GXTexFmt fmt, u32* rowTileS, u32* colTileS) {
     case 0x9:
     case GX_TF_Z8:
     case GX_CTF_RA4:
-    case GX_TF_A8:
+    case GX_CTF_A8:
     case GX_CTF_R8:
     case GX_CTF_G8:
     case GX_CTF_B8:
@@ -322,7 +322,7 @@ void GXInitTexObjLOD(GXTexObj* obj, GXTexFilter min_filt, GXTexFilter mag_filt, 
     SET_REG_FIELD(819, t->mode1, 8, 8, lmax);
 }
 
-void GXInitTexObjData(GXTexObj* obj, void* image_ptr) {
+static void GXInitTexObjData(GXTexObj* obj, void* image_ptr) {
     u32 imageBase;
     __GXTexObjInt* t = (__GXTexObjInt*)obj;
 
@@ -363,7 +363,7 @@ void GXInitTexObjFilter(GXTexObj* obj, GXTexFilter min_filt, GXTexFilter mag_fil
     SET_REG_FIELD(912, t->mode0, 3, 5, GX2HWFiltConv[min_filt]);
 }
 
-void GXInitTexObjMaxLOD(GXTexObj* obj, f32 max_lod) {
+static void GXInitTexObjMaxLOD(GXTexObj* obj, f32 max_lod) {
     u8 lmax;
     __GXTexObjInt* t = (__GXTexObjInt*)obj;
 
@@ -379,7 +379,7 @@ void GXInitTexObjMaxLOD(GXTexObj* obj, f32 max_lod) {
     SET_REG_FIELD(938, t->mode1, 8, 8, lmax);
 }
 
-void GXInitTexObjMinLOD(GXTexObj* obj, f32 min_lod) {
+static void GXInitTexObjMinLOD(GXTexObj* obj, f32 min_lod) {
     u8 lmin;
     __GXTexObjInt* t = (__GXTexObjInt*)obj;
 
@@ -395,7 +395,7 @@ void GXInitTexObjMinLOD(GXTexObj* obj, f32 min_lod) {
     SET_REG_FIELD(964, t->mode1, 8, 0, lmin);
 }
 
-void GXInitTexObjLODBias(GXTexObj* obj, f32 lod_bias) {
+static void GXInitTexObjLODBias(GXTexObj* obj, f32 lod_bias) {
     u8 lbias;
     __GXTexObjInt* t = (__GXTexObjInt*)obj;
 
@@ -411,7 +411,7 @@ void GXInitTexObjLODBias(GXTexObj* obj, f32 lod_bias) {
     SET_REG_FIELD(991, t->mode0, 8, 9, lbias);
 }
 
-void GXInitTexObjBiasClamp(GXTexObj* obj, u8 bias_clamp) {
+static void GXInitTexObjBiasClamp(GXTexObj* obj, u8 bias_clamp) {
     __GXTexObjInt* t = (__GXTexObjInt*)obj;
 
     ASSERTMSGLINE(1007, obj, "Texture Object Pointer is null");
@@ -420,7 +420,7 @@ void GXInitTexObjBiasClamp(GXTexObj* obj, u8 bias_clamp) {
     SET_REG_FIELD(1011, t->mode0, 1, 21, bias_clamp);
 }
 
-void GXInitTexObjEdgeLOD(GXTexObj* obj, u8 do_edge_lod) {
+static void GXInitTexObjEdgeLOD(GXTexObj* obj, u8 do_edge_lod) {
     __GXTexObjInt* t = (__GXTexObjInt*)obj;
 
     ASSERTMSGLINE(1027, obj, "Texture Object Pointer is null");
@@ -429,7 +429,7 @@ void GXInitTexObjEdgeLOD(GXTexObj* obj, u8 do_edge_lod) {
     SET_REG_FIELD(1031, t->mode0, 1, 8, do_edge_lod ? 0 : 1);
 }
 
-void GXInitTexObjMaxAniso(GXTexObj* obj, GXAnisotropy max_aniso) {
+static void GXInitTexObjMaxAniso(GXTexObj* obj, GXAnisotropy max_aniso) {
     __GXTexObjInt* t = (__GXTexObjInt*)obj;
 
     ASSERTMSGLINE(1047, obj, "Texture Object Pointer is null");
@@ -457,7 +457,7 @@ void GXGetTexObjAll(const GXTexObj* obj, void** image_ptr, u16* width, u16* heig
     const __GXTexObjInt* t = (const __GXTexObjInt *)obj;
 
     ASSERTMSGLINE(1095, obj, "Texture Object Pointer is null");
-    *image_ptr = (void *)(GET_REG_FIELD(t->image3, 21, 0) << 5);
+    *image_ptr = (void *)(GET_REG_FIELD(t->image3, 24, 0) << 5);
     *width = (u32)GET_REG_FIELD(t->image0, 10, 0) + 1;
     *height = (u32)GET_REG_FIELD(t->image0, 10, 10) + 1;
     *format = t->fmt;
@@ -470,7 +470,7 @@ void* GXGetTexObjData(const GXTexObj* to) {
     const __GXTexObjInt* t = (const __GXTexObjInt *)to;
 
     ASSERTMSGLINE(1108, to, "Texture Object Pointer is null");
-    return (void*)(GET_REG_FIELD(t->image3, 21, 0) << 5);
+    return (void*)(GET_REG_FIELD(t->image3, 24, 0) << 5);
 }
 
 u16 GXGetTexObjWidth(const GXTexObj* to) {
@@ -545,21 +545,21 @@ GXTexFilter GXGetTexObjMagFilt(const GXTexObj* tex_obj) {
     return GET_REG_FIELD(t->mode0, 1, 4);
 }
 
-f32 GXGetTexObjMinLOD(const GXTexObj* tex_obj) {
+static f32 GXGetTexObjMinLOD(const GXTexObj* tex_obj) {
     const __GXTexObjInt* t = (const __GXTexObjInt *)tex_obj;
 
     ASSERTMSGLINE(1195, tex_obj, "Texture Object Pointer is null");
     return (u32)GET_REG_FIELD(t->mode1, 8, 0) / 16.0f;
 }
 
-f32 GXGetTexObjMaxLOD(const GXTexObj* tex_obj) {
+static f32 GXGetTexObjMaxLOD(const GXTexObj* tex_obj) {
     const __GXTexObjInt* t = (const __GXTexObjInt *)tex_obj;
 
     ASSERTMSGLINE(1201, tex_obj, "Texture Object Pointer is null");
     return (u32)GET_REG_FIELD(t->mode1, 8, 8) / 16.0f;
 }
 
-f32 GXGetTexObjLODBias(const GXTexObj* tex_obj) {
+static f32 GXGetTexObjLODBias(const GXTexObj* tex_obj) {
     s16 tmp;
     const __GXTexObjInt* t = (const __GXTexObjInt *)tex_obj;
 
@@ -568,21 +568,21 @@ f32 GXGetTexObjLODBias(const GXTexObj* tex_obj) {
     return (s8)tmp / 32.0f;
 }
 
-GXBool GXGetTexObjBiasClamp(const GXTexObj* tex_obj) {
+static GXBool GXGetTexObjBiasClamp(const GXTexObj* tex_obj) {
     const __GXTexObjInt* t = (const __GXTexObjInt *)tex_obj;
 
     ASSERTMSGLINE(1215, tex_obj, "Texture Object Pointer is null");
     return (u32)GET_REG_FIELD(t->mode0, 1, 21);
 }
 
-GXBool GXGetTexObjEdgeLOD(const GXTexObj* tex_obj) {
+static GXBool GXGetTexObjEdgeLOD(const GXTexObj* tex_obj) {
     const __GXTexObjInt* t = (const __GXTexObjInt *)tex_obj;
 
     ASSERTMSGLINE(1221, tex_obj, "Texture Object Pointer is null");
     return !GET_REG_FIELD(t->mode0, 1, 8);
 }
 
-GXAnisotropy GXGetTexObjMaxAniso(const GXTexObj* tex_obj) {
+static GXAnisotropy GXGetTexObjMaxAniso(const GXTexObj* tex_obj) {
     const __GXTexObjInt* t = (const __GXTexObjInt *)tex_obj;
 
     ASSERTMSGLINE(1227, tex_obj, "Texture Object Pointer is null");
@@ -596,7 +596,7 @@ u32 GXGetTexObjTlut(const GXTexObj* tex_obj) {
     return t->tlutName;
 }
 
-void GXLoadTexObjPreLoaded(GXTexObj* obj, GXTexRegion* region, GXTexMapID id) {
+void GXLoadTexObjPreLoaded(const GXTexObj* obj, const GXTexRegion* region, GXTexMapID id) {
     __GXTlutRegionInt* tlr;
     u32 m0;
     u32 m1;
@@ -673,7 +673,7 @@ void GXInitTlutObj(GXTlutObj* tlut_obj, void* lut, GXTlutFmt fmt, u16 n_entries)
     t->numEntries = n_entries;
 }
 
-void GXGetTlutObjAll(const GXTlutObj* tlut_obj, void **data, GXTlutFmt* format, u16* numEntries) {
+static void GXGetTlutObjAll(const GXTlutObj* tlut_obj, void **data, GXTlutFmt* format, u16* numEntries) {
     const __GXTlutObjInt* t = (const __GXTlutObjInt *)tlut_obj;
 
     ASSERTMSGLINE(1382, tlut_obj, "TLut Object Pointer is null");
@@ -682,28 +682,28 @@ void GXGetTlutObjAll(const GXTlutObj* tlut_obj, void **data, GXTlutFmt* format, 
     *numEntries = t->numEntries;
 }
 
-void* GXGetTlutObjData(const GXTlutObj* tlut_obj) {
+static void* GXGetTlutObjData(const GXTlutObj* tlut_obj) {
     const __GXTlutObjInt* t = (const __GXTlutObjInt *)tlut_obj;
 
     ASSERTMSGLINE(1391, tlut_obj, "TLut Object Pointer is null");
     return (void *)(GET_REG_FIELD(t->loadTlut0, 21, 0) << 5);
 }
 
-GXTlutFmt GXGetTlutObjFmt(const GXTlutObj* tlut_obj) {
+static GXTlutFmt GXGetTlutObjFmt(const GXTlutObj* tlut_obj) {
     const __GXTlutObjInt* t = (const __GXTlutObjInt *)tlut_obj;
 
     ASSERTMSGLINE(1398, tlut_obj, "TLut Object Pointer is null");
     return GET_REG_FIELD(t->tlut, 2, 10);
 }
 
-u16 GXGetTlutObjNumEntries(const GXTlutObj* tlut_obj) {
+static u16 GXGetTlutObjNumEntries(const GXTlutObj* tlut_obj) {
     const __GXTlutObjInt* t = (const __GXTlutObjInt *)tlut_obj;
 
     ASSERTMSGLINE(1405, tlut_obj, "TLut Object Pointer is null");
     return t->numEntries;
 }
 
-void GXLoadTlut(GXTlutObj* tlut_obj, u32 tlut_name) {
+void GXLoadTlut(const GXTlutObj* tlut_obj, u32 tlut_name) {
     __GXTlutRegionInt* r;
     u32 tlut_offset;
     __GXTlutObjInt* t = (__GXTlutObjInt *)tlut_obj;
@@ -779,7 +779,7 @@ void GXInitTexCacheRegion(GXTexRegion* region, u8 is_32b_mipmap, u32 tmem_even, 
     t->isCached = 1;
 }
 
-void GXInitTexPreLoadRegion(GXTexRegion* region, u32 tmem_even, u32 size_even, u32 tmem_odd, u32 size_odd) {
+static void GXInitTexPreLoadRegion(GXTexRegion* region, u32 tmem_even, u32 size_even, u32 tmem_odd, u32 size_odd) {
     __GXTexRegionInt* t = (__GXTexRegionInt *)region;
 
     ASSERTMSGLINE(1550, region, "TexRegion Object Pointer is null");
@@ -805,7 +805,7 @@ void GXInitTexPreLoadRegion(GXTexRegion* region, u32 tmem_even, u32 size_even, u
     t->sizeOdd = (u16)(size_odd >> 5);
 }
 
-void GXGetTexRegionAll(const GXTexRegion* region, u8* is_cached, u8* is_32b_mipmap, u32* tmem_even, u32* size_even, u32* tmem_odd, u32* size_odd) {
+static void GXGetTexRegionAll(const GXTexRegion* region, u8* is_cached, u8* is_32b_mipmap, u32* tmem_even, u32* size_even, u32* tmem_odd, u32* size_odd) {
     const __GXTexRegionInt* t = (const __GXTexRegionInt *)region;
 
     ASSERTMSGLINE(1601, region, "TexRegion Object Pointer is null");
@@ -864,7 +864,7 @@ void GXInitTlutRegion(GXTlutRegion* region, u32 tmem_addr, GXTlutSize tlut_size)
     SET_REG_FIELD(1664, t->loadTlut1, 8, 24, 0x65);
 }
 
-void GXGetTlutRegionAll(const GXTlutRegion* region, u32* tmem_addr, GXTlutSize* tlut_size) {
+static void GXGetTlutRegionAll(const GXTlutRegion* region, u32* tmem_addr, GXTlutSize* tlut_size) {
     const __GXTlutRegionInt* t = (const __GXTlutRegionInt *)region;
 
     ASSERTMSGLINE(1682, region, "TLutRegion Object Pointer is null");
@@ -872,7 +872,7 @@ void GXGetTlutRegionAll(const GXTlutRegion* region, u32* tmem_addr, GXTlutSize* 
     *tlut_size = GET_REG_FIELD(t->loadTlut1, 11, 10);
 }
 
-void GXInvalidateTexRegion(GXTexRegion* region) {
+static void GXInvalidateTexRegion(GXTexRegion* region) {
     s32 wle;
     s32 hle;
     s32 wlo;
@@ -959,7 +959,7 @@ GXTlutRegionCallback GXSetTlutRegionCallback(GXTlutRegionCallback f) {
     return oldcb;
 }
 
-void GXPreLoadEntireTexture(GXTexObj* tex_obj, GXTexRegion* region) {
+static void GXPreLoadEntireTexture(GXTexObj* tex_obj, GXTexRegion* region) {
     GXBool isMipMap;
     GXBool is32bit; 
     u32 wd;
@@ -1154,7 +1154,7 @@ void GXSetTexCoordBias(GXTexCoordID coord, u8 s_enable, u8 t_enable) {
     }
 }
 
-static void __SetSURegs(u32 tmap, u32 tcoord) {
+DONT_INLINE void __SetSURegs(u32 tmap, u32 tcoord) {
     u32 w;
     u32 h;
     u8 s_bias;
@@ -1225,7 +1225,7 @@ void __GXSetSUTexRegs(void) {
     }
 }
 
-void __GXGetSUTexSize(GXTexCoordID coord, u16* width, u16* height) {
+static void __GXGetSUTexSize(GXTexCoordID coord, u16* width, u16* height) {
     *width = (u16)__GXData->suTs0[coord] + 1;
     *height = (u16)__GXData->suTs1[coord] + 1;
 }
