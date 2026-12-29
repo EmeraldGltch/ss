@@ -101,7 +101,7 @@ u32 MEMGetAllocatableSizeForExpHeapEx(MEMHeapHandle heap, s32 align);
 void MEMSetGroupIdForExpHeap(MEMHeapHandle mHeapHandle, u16 groupId);
 u32 MEMAdjustExpHeap(MEMHeapHandle heap);
 u32 MEMGetSizeForMBlockExpHeap(const void *block);
-void MEMSetAllocModeForExpHeap(MEMHeapHandle heap, u16 allocMode);
+u16 MEMSetAllocModeForExpHeap(MEMHeapHandle heap, u16 allocMode);
 
 static inline MEMHeapHandle MEMCreateExpHeap(void *start, u32 size) {
     return MEMCreateExpHeapEx(start, size, 0);
