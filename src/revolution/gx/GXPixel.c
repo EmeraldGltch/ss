@@ -1,5 +1,6 @@
 #include <rvl/gx.h>
 #include <rvl/os.h>
+#include <cmath>
 
 void GXSetFog(GXFogType type, GXColor color, f32 startz, f32 endz, f32 nearz, f32 farz) {
     u32 fogclr;
@@ -108,7 +109,7 @@ void GXSetFog(GXFogType type, GXColor color, f32 startz, f32 endz, f32 nearz, f3
     __GXData->bpSentNot = 0;
 }
 
-void GXSetFogColor(GXColor color) {
+static void GXSetFogColor(GXColor color) {
     u32 rgba;
     u32 fogclr = 0xF2000000;
 
@@ -214,6 +215,10 @@ void GXSetColorUpdate(GXBool update_enable) {
     __GXData->bpSentNot = 0;
 }
 
+void GXGetColorUpdate(GXBool* enable) {
+    *enable = GET_REG_FIELD(__GXData->cmode0, 1, 3);
+}
+
 void GXSetAlphaUpdate(GXBool update_enable) {
     u32 reg;
     CHECK_GXBEGIN(474, "GXSetAlphaUpdate");
@@ -225,6 +230,10 @@ void GXSetAlphaUpdate(GXBool update_enable) {
 
     __GXData->cmode0 = reg;
     __GXData->bpSentNot = 0;
+}
+
+void GXGetAlphaUpdate(GXBool* enable) {
+    *enable = GET_REG_FIELD(__GXData->cmode0, 1, 4);
 }
 
 void GXSetZMode(GXBool compare_enable, GXCompare func, GXBool update_enable) {
@@ -277,6 +286,11 @@ void GXSetPixelFmt(GXPixelFmt pix_fmt, GXZFmt16 z_fmt) {
     __GXData->bpSentNot = 0;
 }
 
+void GXGetPixelFmt(GXPixelFmt* pixelFmt, GXZFmt16* zFmt) {
+    *pixelFmt = GET_REG_FIELD(__GXData->peCtrl, 3, 0);
+    *zFmt = GET_REG_FIELD(__GXData->peCtrl, 3, 3);
+}
+
 void GXSetDither(GXBool dither) {
     u32 reg;
     CHECK_GXBEGIN(634, "GXSetDither");
@@ -288,6 +302,10 @@ void GXSetDither(GXBool dither) {
 
     __GXData->cmode0 = reg;
     __GXData->bpSentNot = 0;
+}
+
+void GXGetDither(GXBool* enable) {
+    *enable = GET_REG_FIELD(__GXData->cmode0, 1, 2);
 }
 
 void GXSetDstAlpha(GXBool enable, u8 alpha) {
