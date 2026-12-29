@@ -178,7 +178,7 @@ void GXSetGPMetric(GXPerf0 perf0, GXPerf1 perf1) {
 }
 
 #pragma scheduling off
-void GXReadGPMetric(u32* cnt0, u32* cnt1) {
+static void GXReadGPMetric(u32* cnt0, u32* cnt1) {
     u32 cpCtr0, cpCtr1, cpCtr2, cpCtr3;
 
     cpCtr0 = __GXReadCPCounterU32(32, 33);
@@ -290,14 +290,14 @@ void GXClearGPMetric(void) {
     GX_SET_CP_REG(2, reg);
 }
 
-u32 GXReadGP0Metric(void) {
+static u32 GXReadGP0Metric(void) {
     u32 cnt0, cnt1;
 
     GXReadGPMetric(&cnt0, &cnt1);
     return cnt0;
 }
 
-u32 GXReadGP1Metric(void) {
+static u32 GXReadGP1Metric(void) {
     u32 cnt0, cnt1;
 
     GXReadGPMetric(&cnt0, &cnt1);
@@ -305,7 +305,7 @@ u32 GXReadGP1Metric(void) {
 }
 
 #pragma scheduling off
-void GXReadMemMetric(u32* cp_req, u32* tc_req, u32* cpu_rd_req, u32* cpu_wr_req, u32* dsp_req, u32* io_req, u32* vi_req, u32* pe_req, u32* rf_req, u32* fi_req) {
+static void GXReadMemMetric(u32* cp_req, u32* tc_req, u32* cpu_rd_req, u32* cpu_wr_req, u32* dsp_req, u32* io_req, u32* vi_req, u32* pe_req, u32* rf_req, u32* fi_req) {
     *cp_req = __GXReadMEMCounterU32(26, 25);
     *tc_req = __GXReadMEMCounterU32(28, 27);
     *cpu_rd_req = __GXReadMEMCounterU32(30, 29);
@@ -319,7 +319,7 @@ void GXReadMemMetric(u32* cp_req, u32* tc_req, u32* cpu_rd_req, u32* cpu_wr_req,
 }
 #pragma scheduling reset
 
-void GXClearMemMetric(void) {
+static void GXClearMemMetric(void) {
     GX_SET_MEM_REG(25, 0);
     GX_SET_MEM_REG(26, 0);
     GX_SET_MEM_REG(27, 0);
@@ -343,7 +343,7 @@ void GXClearMemMetric(void) {
 }
 
 #pragma scheduling off
-void GXReadPixMetric(u32* top_pixels_in, u32* top_pixels_out, u32* bot_pixels_in, u32* bot_pixels_out, u32* clr_pixels_in, u32* copy_clks) {
+static void GXReadPixMetric(u32* top_pixels_in, u32* top_pixels_out, u32* bot_pixels_in, u32* bot_pixels_out, u32* clr_pixels_in, u32* copy_clks) {
     *top_pixels_in = __GXReadPECounterU32(12, 13) * 4;
     *top_pixels_out = __GXReadPECounterU32(14, 15) * 4;
     *bot_pixels_in = __GXReadPECounterU32(16, 17) * 4;
@@ -353,7 +353,7 @@ void GXReadPixMetric(u32* top_pixels_in, u32* top_pixels_out, u32* bot_pixels_in
 }
 #pragma scheduling reset
 
-void GXClearPixMetric(void) {
+static void GXClearPixMetric(void) {
     u32 reg;
 
     CHECK_GXBEGIN(1163, "GXClearPixMetric");
@@ -365,7 +365,7 @@ void GXClearPixMetric(void) {
     __GXData->bpSentNot = 0;
 }
 
-void GXSetVCacheMetric(GXVCachePerf attr) {
+static void GXSetVCacheMetric(GXVCachePerf attr) {
     u32 reg;
 
     SET_REG_FIELD(1194, __GXData->perfSel, 4, 0, attr);
@@ -375,18 +375,18 @@ void GXSetVCacheMetric(GXVCachePerf attr) {
 }
 
 #pragma scheduling off
-void GXReadVCacheMetric(u32* check, u32* miss, u32* stall) {
+static void GXReadVCacheMetric(u32* check, u32* miss, u32* stall) {
     *check = __GXReadCPCounterU32(40, 41);
     *miss = __GXReadCPCounterU32(42, 43);
     *stall = __GXReadCPCounterU32(44, 45);
 }
 #pragma scheduling reset
 
-void GXClearVCacheMetric(void) {
+static void GXClearVCacheMetric(void) {
     GX_WRITE_SOME_REG4(8, 0, 0, -12);
 }
 
-void GXInitXfRasMetric(void) {
+static void GXInitXfRasMetric(void) {
     u32 reg;
 
     CHECK_GXBEGIN(1293, "GXInitXfRasMetric");
@@ -399,7 +399,7 @@ void GXInitXfRasMetric(void) {
 }
 
 #pragma scheduling off
-void GXReadXfRasMetric(u32* xf_wait_in, u32* xf_wait_out, u32* ras_busy, u32* clocks) {
+static void GXReadXfRasMetric(u32* xf_wait_in, u32* xf_wait_out, u32* ras_busy, u32* clocks) {
     *ras_busy = __GXReadCPCounterU32(32, 33);
     *clocks = __GXReadCPCounterU32(34, 35);
     *xf_wait_in = __GXReadCPCounterU32(36, 37);
@@ -407,7 +407,7 @@ void GXReadXfRasMetric(u32* xf_wait_in, u32* xf_wait_out, u32* ras_busy, u32* cl
 }
 #pragma scheduling reset
 
-u32 GXReadClksPerVtx(void) {
+static u32 GXReadClksPerVtx(void) {
     u32 perfCnt;
     u32 ctrh;
 
@@ -420,7 +420,7 @@ u32 GXReadClksPerVtx(void) {
     return perfCnt;
 }
 
-void __GXSetBWDials(u16 cpDial, u16 tcDial, u16 peDial, u16 cpuRdDial, u16 cpuWrDial) {
+static void __GXSetBWDials(u16 cpDial, u16 tcDial, u16 peDial, u16 cpuRdDial, u16 cpuWrDial) {
     MI_HW_REGS[9] = cpDial;
     MI_HW_REGS[10] = tcDial;
     MI_HW_REGS[11] = peDial;
