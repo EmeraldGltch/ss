@@ -3537,9 +3537,9 @@ revolution/gx/GXPerf.c:
 
 revolution/dvd/dvdfs.c:
 	.text       start:0x803C3060 end:0x803C3A58 align:16
-	.data       start:0x80560100 end:0x805602A0
+	.data       start:0x80560100 end:0x8056029E
 	.sdata      start:0x80574A60 end:0x80574A70
-	.sbss       start:0x80576230 end:0x80576260
+	.sbss       start:0x80576230 end:0x80576250
 
 revolution/dvd/dvd.c:
 	.text       start:0x803C3A60 end:0x803C8864 align:16

@@ -1,4 +1,5 @@
 #include <rvl/dvd.h>
+#include <cctype>
 
 typedef struct FSTEntry {
     /* 0x00 */ unsigned int isDirAndStringOff;
@@ -11,7 +12,7 @@ static FSTEntry* FstStart;
 static char* FstStringStart;
 static u32 MaxEntryNum;
 OSThreadQueue __DVDThreadQueue;
-static u32 currentDirectory;
+u32 currentDirectory;
 
 u32 __DVDLongFileNameFlag = 1;
 
@@ -20,8 +21,8 @@ static BOOL isSame(const char* path, const char* string);
 static u32 myStrncpy(char* dest, char* src, u32 maxlen);
 static u32 entryToPath(u32 entry, char* path, u32 maxlen);
 static BOOL DVDConvertEntrynumToPath(s32 entrynum, char* path, u32 maxlen);
-static void cbForReadAsync(s32 result, DVDCommandBlock* block);
-static void cbForReadSync(s32 result, DVDCommandBlock* block);
+void cbForReadAsync(s32 result, DVDCommandBlock* block);
+void cbForReadSync(s32 result, DVDCommandBlock* block);
 static void cbForSeekAsync(s32 result, DVDCommandBlock* block);
 static void cbForSeekSync(s32 result, DVDCommandBlock* block);
 static void cbForPrepareStreamAsync(s32 result, DVDCommandBlock* block);
@@ -129,7 +130,7 @@ s32 DVDConvertPathToEntrynum(const char* pathPtr) {
                 ;
         }
         
-        isDir = (*ptr == '\0') ? FALSE : TRUE;
+        isDir = (*ptr == 0) ? 0 : 1;
         length = (u32)(ptr - pathPtr);
         
         ptr = pathPtr;
@@ -280,12 +281,12 @@ static BOOL DVDConvertEntrynumToPath(s32 entrynum, char* path, u32 maxlen) {
     return TRUE;
 }
 
-BOOL DVDGetCurrentDir(char* path, u32 maxlen) {
+static BOOL DVDGetCurrentDir(char* path, u32 maxlen) {
     ASSERTMSG1LINE(765, (maxlen > 1), "DVDGetCurrentDir: maxlen should be more than 1 (%d is specified)", maxlen);
     return DVDConvertEntrynumToPath((s32)currentDirectory, path, maxlen);
 }
 
-BOOL DVDChangeDir(const char* dirName) {
+static BOOL DVDChangeDir(const char* dirName) {
     s32 entry;
     char currentDir[128];
     
@@ -323,7 +324,7 @@ BOOL DVDReadAsyncPrio(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset,
 #define offsetof(type, memb) ((u32) & ((type*)0)->memb)
 #endif
 
-static void cbForReadAsync(s32 result, DVDCommandBlock* block) {
+void cbForReadAsync(s32 result, DVDCommandBlock* block) {
     DVDFileInfo* fileInfo;
 
     fileInfo = (DVDFileInfo*)((char*)block - offsetof(DVDFileInfo, block)); 
@@ -375,11 +376,11 @@ s32 DVDReadPrio(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset, s32 p
     return retVal;
 }
 
-static void cbForReadSync(s32 result, DVDCommandBlock* block) {
+void cbForReadSync(s32 result, DVDCommandBlock* block) {
     OSWakeupThread(&__DVDThreadQueue);
 }
 
-int DVDSeekAsyncPrio(DVDFileInfo* fileInfo, s32 offset, DVDAsyncCallback callback, s32 prio) {
+static int DVDSeekAsyncPrio(DVDFileInfo* fileInfo, s32 offset, DVDAsyncCallback callback, s32 prio) {
     ASSERTMSGLINE(898, fileInfo, "DVDSeek(): null pointer is specified to file info address  ");
     ASSERTMSGLINE(902, !(offset & 3), "DVDSeek(): offset must be multiple of 4 byte  ");
 
@@ -400,7 +401,7 @@ static void cbForSeekAsync(s32 result, DVDCommandBlock* block) {
     }
 }
 
-s32 DVDSeekPrio(DVDFileInfo* fileInfo, s32 offset, s32 prio) {
+static s32 DVDSeekPrio(DVDFileInfo* fileInfo, s32 offset, s32 prio) {
     int result;
     DVDCommandBlock* block;
     s32 state;
@@ -441,11 +442,11 @@ static void cbForSeekSync(s32 result, DVDCommandBlock* block) {
     OSWakeupThread(&__DVDThreadQueue);
 }
 
-s32 DVDGetFileInfoStatus(const DVDFileInfo* fileInfo) {
+static s32 DVDGetFileInfoStatus(const DVDFileInfo* fileInfo) {
     return DVDGetCommandBlockStatus(&fileInfo->block);
 }
 
-BOOL DVDFastOpenDir(s32 entrynum, DVDDir* dir) {
+static BOOL DVDFastOpenDir(s32 entrynum, DVDDir* dir) {
     ASSERTMSGLINE(1048, dir, "DVDFastOpenDir(): null pointer is specified to dir structure address  ");
     ASSERTMSG1LINE(1051, entrynum >= 0 && entrynum < MaxEntryNum, "DVDFastOpenDir(): specified entry number \'%d\' is out of range  ", entrynum);
     ASSERTMSG1LINE(1054, entryIsDir(entrynum), "DVDFastOpenDir(): entry number \'%d\' is assigned to a file  ", entrynum);
@@ -503,15 +504,15 @@ int DVDCloseDir(DVDDir* dir) {
     return 1;
 }
 
-void DVDRewindDir(DVDDir* dir) {
+static void DVDRewindDir(DVDDir* dir) {
     dir->location = dir->entryNum + 1;
 }
 
-void* DVDGetFSTLocation(void) {
+static void* DVDGetFSTLocation(void) {
     return BootInfo->FSTLocation;
 }
 
-s32 DVDGetTransferredSize(DVDFileInfo* fileinfo) {
+static s32 DVDGetTransferredSize(DVDFileInfo* fileinfo) {
     s32 bytes;
     DVDCommandBlock* cb;
 
@@ -544,11 +545,11 @@ s32 DVDGetTransferredSize(DVDFileInfo* fileinfo) {
 }
 
 // NOTE: function doesn't exist in TP debug, needed for string data
-void DVDGetEntrynum() {
+static void DVDGetEntrynum() {
     OSReport("DVDGetEntrynum(): null pointer is specified to file info address  ");
 }
 
 // NOTE: function doesn't exist in TP debug, needed for string data
-void DVDGetEntryName() {
+static void DVDGetEntryName() {
     OSReport("DVDGetEntryName: specified entrynum(%d) is out of range  ");
 }

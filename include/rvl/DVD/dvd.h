@@ -126,7 +126,9 @@ typedef struct DVDDirEntry {
 
 #define DVD_MIN_TRANSFER_SIZE 32
 #define DVD_RESETCOVER_TIMELAG_TICKS2 OSMillisecondsToTicks(100)
-#define DVD_ASSERTMSGLINE(line, cond, msg) ASSERTMSGLINE(line, cond, msg)
+#define DVD_ASSERTMSGLINE(line, cond, msg) \
+    if (!(cond)) \
+        OSPanic(__FILE__, line, msg)
 #define DVD_ASSERT(line, cond) ASSERTLINE(line, cond)
 
 #define DVD_COMMAND_READ 1
