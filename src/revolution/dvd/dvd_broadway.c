@@ -680,7 +680,7 @@ BOOL DVDLowReset(DVDLowCallback callback) {
     return TRUE;
 }
 
-BOOL DVDLowAudioBufferConfig(u8 enable, u32 size, DVDLowCallback callback) {
+BOOL DVDLowAudioBufferConfig(u32 enable, u32 size, DVDLowCallback callback) {
     dvdContext_t* dvdContext;
     IOSError rv;
 

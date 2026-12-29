@@ -103,7 +103,7 @@ BOOL DVDLowRequestError(DVDLowCallback callback);
 BOOL DVDLowSetSpinupFlag(u32 spinUp);
 BOOL DVDLowNotifyReset(void);
 BOOL DVDLowReset(DVDLowCallback callback);
-BOOL DVDLowAudioBufferConfig(u8 enable, u32 size, DVDLowCallback callback);
+BOOL DVDLowAudioBufferConfig(u32 enable, u32 size, DVDLowCallback callback);
 u32 DVDLowGetCoverStatus(void);
 u32 DVDLowReadDVD(void);
 BOOL DVDLowReadDVDConfig(void);

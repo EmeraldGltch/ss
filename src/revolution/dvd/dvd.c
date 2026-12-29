@@ -3,31 +3,19 @@
 
 #include <cstring>
 
-// externs
 extern DVDErrorInfo __ErrorInfo;
 
-#ifdef SDK_AUG2010
 #define BUILD_DATE "Aug 23 2010"
 #if DEBUG
 #define BUILD_TIME "17:24:50"
 #else
-#define BUILD_TIME "17:33:06"
-#endif
-#elif SDK_SEP2006
-#define BUILD_DATE  "Sep 21 2006"
-#define BUILD_TIME "14:32:13"
+#define BUILD_TIME "17:30:05"
 #endif
 
-#ifdef SDK_AUG2010
 #if DEBUG
 const char* __DVDVersion = "<< RVL_SDK - DVD \tdebug build: "BUILD_DATE" "BUILD_TIME" (0x4302_145) >>";
 #else
 const char* __DVDVersion = "<< RVL_SDK - DVD \trelease build: "BUILD_DATE" "BUILD_TIME" (0x4302_145) >>";
-#endif
-#elif SDK_SEP2006
-const char* __DVDVersion = "<< RVL_SDK - DVD \trelease build: "BUILD_DATE" "BUILD_TIME" (0x4200_60422) >>";
-#else
-const char* __DVDVersion = "<< RVL_SDK - DVD \trelease build: Aug 23 2010 17:33:06 (0x4302_145) >>";
 #endif
 
 typedef void (*stateFunc)(DVDCommandBlock* block);
@@ -37,51 +25,51 @@ static DVDCommandBlock* executing;
 static DVDDiskID* IDShouldBe;
 static OSBootInfo* bootInfo;
 static vu32 CurrCommand;
-static void (*CancelCallback)(s32, DVDCommandBlock*);
+void (*CancelCallback)(s32, DVDCommandBlock*);
 static vu32 CancelLastError;
-static u32 LastError;
-static BOOL ResetRequired;
+u32 LastError;
+volatile BOOL ResetRequired;
 static u32 MotorState;
-static volatile OSTime LastResetEnd;
+volatile OSTime LastResetEnd;
 static u32 __DVDNumTmdBytes ALIGN_DECL(32);
-static DVDGameTOC* GameToc;
-static DVDPartitionInfo* PartInfo;
-static DVDPartitionInfo* BootGameInfo;
-static volatile BOOL Prepared;
-static vu32 __BS2DVDLowIntType;
+DVDGameTOC* GameToc;
+DVDPartitionInfo* PartInfo;
+DVDPartitionInfo* BootGameInfo;
+volatile BOOL Prepared;
+vu32 __BS2DVDLowIntType;
 static int DVDInitialized;
 vu32 __DVDLayoutFormat;
-static volatile BOOL PreparingCover;
-static vu32 ChangedDisc;
+volatile BOOL PreparingCover;
+vu32 ChangedDisc;
 static vu32 MotorStopped;
 static vu32 WaitingForCoverClose;
 static vu32 WaitingForCoverOpen;
-static vu32 Breaking;
+vu32 Breaking;
 static BOOL FirstTimeInBootrom;
-static vs32 NumInternalRetry;
+vs32 NumInternalRetry;
 static vu32 ResumeFromHere;
-static vu32 Canceling;
+vu32 Canceling;
 static BOOL FatalErrorFlag;
 static volatile BOOL PausingFlag;
 static volatile BOOL PauseFlag;
 
-static BOOL autoInvalidation = TRUE;
+BOOL autoInvalidation = TRUE;
 static int CancelAllSyncComplete;
 volatile u32 CommandInfoCounter = 0;
 
 static void defaultOptionalCommandChecker(DVDCommandBlock*, DVDCommandCheckerCallback);
-static DVDCommandChecker checkOptionalCommand = defaultOptionalCommandChecker;
+DVDCommandChecker checkOptionalCommand = defaultOptionalCommandChecker;
 
 
 static DVDBB2 BB2;
-static DVDDiskID CurrDiskID;
+static DVDDiskID CurrDiskID ALIGN_DECL(32);
 static DVDCommandBlock DummyCommandBlock;
 static OSAlarm ResetAlarm;
 static OSAlarm CoverAlarm;
 
 static u8 __DVDGameTocBuffer[OSRoundUp32B(sizeof(DVDGameTOC) * 4)] ALIGN_DECL(32);
 static u8 __DVDPartInfoBuffer[OSRoundUp32B(sizeof(DVDPartitionInfo) * 4)] ALIGN_DECL(32);
-static u8 __DVDTmdBuffer[OSRoundUp32B(sizeof(ESTitleMeta))]  ALIGN_DECL(32);
+static u8 __DVDTmdBuffer[OSRoundUp32B(sizeof(ESTitleMeta))]  ALIGN_DECL(64);
 static u8 __DVDTicketViewBuffer[OSRoundUp32B(sizeof(ESTicketView))] ALIGN_DECL(32);
 
 static OSAlarm FatalAlarm;
@@ -136,7 +124,7 @@ static void cbForStateOpenPartition(u32 intType);
 static void cbForStateReset(u32 intType);
 static void cbForStateDownRotation(u32 intType);
 
-DECL_WEAK void StampCommand(u32 command, u32 offset, u32 length) {
+static void StampCommand(u32 command, u32 offset, u32 length) {
     BOOL enabled = OSDisableInterrupts();
 
     if (CommandInfoCounter >= 5) {
@@ -151,7 +139,7 @@ DECL_WEAK void StampCommand(u32 command, u32 offset, u32 length) {
     OSRestoreInterrupts(enabled);
 }
 
-void StampIntType(u32 intType) {
+static void StampIntType(u32 intType) {
     BOOL enabled = OSDisableInterrupts();
 
     if (CommandInfoCounter == 0) {
@@ -163,9 +151,22 @@ void StampIntType(u32 intType) {
     OSRestoreInterrupts(enabled);
 }
 
+static void StampIntType2(u32 intType) {
+    BOOL enabled = OSDisableInterrupts();
+
+    if (CommandInfoCounter == 0) {
+        __ErrorInfo.lastCommand[4].intType = intType;
+    } else {
+        u32* p = &__ErrorInfo.lastCommand[CommandInfoCounter - 1].intType;
+        *p = intType;
+    }
+
+    OSRestoreInterrupts(enabled);
+}
+
 static void defaultOptionalCommandChecker(DVDCommandBlock*, DVDCommandCheckerCallback) {}
 
-DVDCommandChecker __DVDSetOptionalCommandChecker(DVDCommandChecker func) {
+static DVDCommandChecker __DVDSetOptionalCommandChecker(DVDCommandChecker func) {
     DVDCommandChecker old = checkOptionalCommand;
     checkOptionalCommand = func;
     return checkOptionalCommand;
@@ -237,7 +238,7 @@ static void stateReadingFST() {
     DVDLowRead(bootInfo->FSTLocation, OSRoundUp32B(BB2.FSTLength << (~__DVDLayoutFormat & 2)), BB2.FSTPosition >> __DVDLayoutFormat, cbForStateReadingFST);
 }
 
-static u32 DmaCommand[1] = {0xFFFFFFFF};
+u32 DmaCommand[1] = {0xFFFFFFFF};
 
 static void cbForStateReadingFST(u32 intType) {
     DVDCommandBlock* finished;
@@ -718,7 +719,7 @@ static void stateReadingPartitionInfo(DVDCommandBlock* block) {
 }
 
 static void cbForStateOpenPartition(u32 intType) {
-    StampIntType(intType);
+    StampIntType2(intType);
 
     if (intType == 16) {
         stateTimeout();
@@ -854,7 +855,7 @@ static void cbForStateCheckID1(u32 intType) {
 }
 
 static void cbForStateCheckID2(u32 intType) {
-    StampIntType(intType);
+    StampIntType2(intType);
 
     if (intType == 16) {
 		stateTimeout();
@@ -1107,7 +1108,7 @@ static void stateMotorStopped() {
 
     WaitingForCoverOpen = TRUE;
     OSCreateAlarm(&CoverAlarm);
-    OSSetPeriodicAlarm(&CoverAlarm, OSGetTick(), OSMillisecondsToTicks(100), CoverAlarmHandler);
+    OSSetPeriodicAlarm(&CoverAlarm, OSGetTick(), OS_MSEC_TO_TICKS(100), CoverAlarmHandler);
 }
 
 static void cbForStateMotorStopped(u32 intType) {
@@ -1229,12 +1230,6 @@ static void stateBusy(DVDCommandBlock* block) {
         case 3:
         case 15:
         case 14:
-        case 7:
-        case 8:
-        case 9:
-        case 10:
-        case 11:
-        case 12:
         case 13:
         case 16:
         case 34:
@@ -1373,13 +1368,13 @@ static void stateBusy(DVDCommandBlock* block) {
 
 static u32 ImmCommand[3] = {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF};
 
-void __DVDSetImmCommand(u32 command) {
+static void __DVDSetImmCommand(u32 command) {
     static u32 immCount;
     ASSERTLINE(1790, immCount < sizeof(ImmCommand)/sizeof(ImmCommand[0]));
     ImmCommand[immCount++] = command;
 }
 
-void __DVDSetDmaCommand(u32 command) {
+static void __DVDSetDmaCommand(u32 command) {
     static u32 dmaCount;
     ASSERTLINE(1798, dmaCount < sizeof(DmaCommand)/sizeof(DmaCommand[0]));
     DmaCommand[dmaCount++] = command;
@@ -1699,7 +1694,7 @@ static void cbForStateBusy(u32 intType) {
     }
 }
 
-void* __DVDGetIssueCommandAddr(void) {
+static void* __DVDGetIssueCommandAddr(void) {
     return issueCommand;
 }
 
@@ -1749,7 +1744,7 @@ int DVDReadAbsAsyncPrio(DVDCommandBlock* block, void* addr, s32 length, s32 offs
     return idle;
 }
 
-int DVDSeekAbsAsyncPrio(DVDCommandBlock* block, s32 offset, DVDCommandCallback callback, s32 prio) {
+static int DVDSeekAbsAsyncPrio(DVDCommandBlock* block, s32 offset, DVDCommandCallback callback, s32 prio) {
     int idle;
 
     ASSERTMSGLINE(2233, block, "DVDSeekAbs(): null pointer is specified to command block address.");
@@ -1763,7 +1758,7 @@ int DVDSeekAbsAsyncPrio(DVDCommandBlock* block, s32 offset, DVDCommandCallback c
     return idle;
 }
 
-int DVDReadAbsAsyncForBS(DVDCommandBlock* block, void* addr, s32 length, s32 offset, DVDCommandCallback callback) {
+static int DVDReadAbsAsyncForBS(DVDCommandBlock* block, void* addr, s32 length, s32 offset, DVDCommandCallback callback) {
     int idle;
 
     ASSERTMSGLINE(2272, block, "DVDReadAbsAsyncForBS(): null pointer is specified to command block address.");
@@ -1783,7 +1778,7 @@ int DVDReadAbsAsyncForBS(DVDCommandBlock* block, void* addr, s32 length, s32 off
     return idle;
 }
 
-int DVDReadDiskID(DVDCommandBlock* block, DVDDiskID* diskID, DVDCommandCallback callback) {
+static int DVDReadDiskID(DVDCommandBlock* block, DVDDiskID* diskID, DVDCommandCallback callback) {
     int idle;
 
     ASSERTMSGLINE(2312, block, "DVDReadDiskID(): null pointer is specified to command block address.");
@@ -1802,7 +1797,7 @@ int DVDReadDiskID(DVDCommandBlock* block, DVDDiskID* diskID, DVDCommandCallback 
     return idle;
 }
 
-void __DVDAudioBufferConfig(DVDCommandBlock* block, u32 enable, u32 size, DVDCommandCallback callback) {
+static void __DVDAudioBufferConfig(DVDCommandBlock* block, u32 enable, u32 size, DVDCommandCallback callback) {
     int idle;
 
     block->command = DVD_COMMAND_AUDIO_BUFFER_CONFIG;
@@ -1812,7 +1807,7 @@ void __DVDAudioBufferConfig(DVDCommandBlock* block, u32 enable, u32 size, DVDCom
     idle = issueCommand(2, block);
 }
 
-int DVDChangeDiskAsyncForBS(DVDCommandBlock* block, DVDCommandCallback callback) {
+static int DVDChangeDiskAsyncForBS(DVDCommandBlock* block, DVDCommandCallback callback) {
     int idle;
 
     ASSERTMSGLINE(2869, block, "DVDChangeDiskAsyncForBS(): null pointer is specified to command block address.");
@@ -1824,7 +1819,7 @@ int DVDChangeDiskAsyncForBS(DVDCommandBlock* block, DVDCommandCallback callback)
     return idle;
 }
 
-int DVDChangeDiskAsync(DVDCommandBlock* block, DVDDiskID* id, DVDCommandCallback callback) {
+static int DVDChangeDiskAsync(DVDCommandBlock* block, DVDDiskID* id, DVDCommandCallback callback) {
     int idle;
 
     ASSERTMSGLINE(2896, block, "DVDChangeDisk(): null pointer is specified to command block address.");
@@ -1845,7 +1840,7 @@ int DVDChangeDiskAsync(DVDCommandBlock* block, DVDDiskID* id, DVDCommandCallback
     return idle;
 }
 
-s32 DVDChangeDisk(DVDCommandBlock* block, DVDDiskID* id) {
+static s32 DVDChangeDisk(DVDCommandBlock* block, DVDDiskID* id) {
     int result;
     s32 state;
     BOOL enabled;
@@ -1880,7 +1875,7 @@ static void cbForChangeDiskSync(s32 result, DVDCommandBlock* block) {
     OSWakeupThread(&__DVDThreadQueue);
 }
 
-int DVDStopMotorAsync(DVDCommandBlock* block, DVDCommandCallback callback) {
+static int DVDStopMotorAsync(DVDCommandBlock* block, DVDCommandCallback callback) {
     int idle;
     ASSERTMSGLINE(2996, block, "DVDStopMotor(): Null address was specified for block");
 
@@ -1892,7 +1887,7 @@ int DVDStopMotorAsync(DVDCommandBlock* block, DVDCommandCallback callback) {
     return idle;
 }
 
-s32 DVDStopMotor(DVDCommandBlock* block) {
+static s32 DVDStopMotor(DVDCommandBlock* block) {
     int result;
     s32 state;
     BOOL enabled;
@@ -1943,7 +1938,7 @@ int DVDInquiryAsync(DVDCommandBlock* block, DVDDriveInfo* info, DVDCommandCallba
     return idle;
 }
 
-s32 DVDInquiry(DVDCommandBlock* block, DVDDriveInfo* info) {
+static s32 DVDInquiry(DVDCommandBlock* block, DVDDriveInfo* info) {
     int result;
     s32 state;
     BOOL enabled;
@@ -1978,7 +1973,7 @@ static void cbForInquirySync(s32 result, DVDCommandBlock* block) {
     OSWakeupThread(&__DVDThreadQueue);
 }
 
-void DVDReset(void) {
+static void DVDReset(void) {
     //DVDLowReset();
     __DIRegs[0] = 0x2A;
     __DIRegs[1] = __DIRegs[1];
@@ -1986,7 +1981,7 @@ void DVDReset(void) {
     ResumeFromHere = 0;
 }
 
-int DVDResetRequired(void) {
+static int DVDResetRequired(void) {
     return ResetRequired;
 }
 
@@ -2056,7 +2051,7 @@ BOOL DVDSetAutoInvalidation(BOOL autoInval) {
     return prev;
 }
 
-void DVDPause(void) {
+static void DVDPause(void) {
     BOOL level;
 
     level = OSDisableInterrupts();
@@ -2252,7 +2247,7 @@ static void cbForCancelSync(s32 result, DVDCommandBlock* block) {
     OSWakeupThread(&__DVDThreadQueue);
 }
 
-int DVDCancelAllAsync(DVDCommandCallback callback) {
+static int DVDCancelAllAsync(DVDCommandCallback callback) {
     BOOL enabled;
     DVDCommandBlock* p;
     int retVal;
@@ -2277,7 +2272,7 @@ int DVDCancelAllAsync(DVDCommandCallback callback) {
     return retVal;
 }
 
-s32 DVDCancelAll(void) {
+static s32 DVDCancelAll(void) {
     int result;
     BOOL enabled;
 
@@ -2306,7 +2301,7 @@ static void cbForCancelAllSync(s32 result, DVDCommandBlock* block) {
     OSWakeupThread(&__DVDThreadQueue);
 }
 
-DVDDiskID* DVDGetCurrentDiskID(void) {
+static DVDDiskID* DVDGetCurrentDiskID(void) {
     return (void*)OSPhysicalToCached(0);
 }
 
@@ -2430,19 +2425,19 @@ BOOL DVDCheckDiskAsync(DVDCommandBlock* block, DVDCommandCallback callback) {
 }
 
 // NOTE: function doesn't exist in TP debug, needed for string data
-void DVDPrepareDisk() {
+static void DVDPrepareDisk() {
     OSReport("DVDPrepareDisk(): null pointer is specified to command block address.");
     OSReport("DVDPrepareDisk(): null pointer is specified to id address.");
 }
 
 // NOTE: function doesn't exist in TP debug, needed for string data
-void DVDPrepareDiskAsync() {
+static void DVDPrepareDiskAsync() {
     OSReport("DVDPrepareDiskAsync(): You can't call this API from DVD application.  \n");
     OSReport("DVDPrepareDiskAsync(): You can't specify NULL to company name.  \n");
     OSReport("DVDPrepareDisk(): command block is used for processing previous request.");
 }
 
-BOOL DVDCheckDisk(void) {
+static BOOL DVDCheckDisk(void) {
 	BOOL enabled;
 	s32 retVal;
 	s32 state;
@@ -2540,7 +2535,7 @@ int __DVDTestAlarm(const OSAlarm* alarm) {
     return __DVDLowTestAlarm(alarm);
 }
 
-BOOL __DVDLowBreak(void) {
+static BOOL __DVDLowBreak(void) {
     Breaking = TRUE;
     return TRUE;
 }
