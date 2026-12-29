@@ -72,7 +72,7 @@ int DVDCompareDiskID(const DVDDiskID* id1, const DVDDiskID* id2) {
     return 1;
 }
 
-DVDDiskID* DVDGenerateDiskID(DVDDiskID* id, const char* game, const char* company, u8 diskNum, u8 version) {
+static DVDDiskID* DVDGenerateDiskID(DVDDiskID* id, const char* game, const char* company, u8 diskNum, u8 version) {
     ASSERTMSGLINE(123, id, "DVDGenerateDiskID(): Specified id is NULL\n");
     ASSERTMSGLINE(124, game == NULL || strlen(game) == 4, "DVDGenerateDiskID(): Specified game name is neither NULL nor 4 character long\n");
     ASSERTMSGLINE(125, company, "DVDGenerateDiskID(): Specified company name is NULL\n");
