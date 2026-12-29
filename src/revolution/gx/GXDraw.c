@@ -1,5 +1,6 @@
 #include <rvl/gx.h>
 #include <rvl/os.h>
+#include <cmath>
 
 static GXVtxDescList vcd[27];
 static GXVtxAttrFmtList vat[27];
@@ -146,7 +147,7 @@ void GXDrawCylinder(u8 numEdges) {
     RestoreVertState();
 }
 
-void GXDrawTorus(f32 rc, u8 numc, u8 numt) {
+static void GXDrawTorus(f32 rc, u8 numc, u8 numt) {
     GXAttrType ttype;
     s32 i, j, k;
     f32 s, t;
@@ -191,6 +192,7 @@ void GXDrawTorus(f32 rc, u8 numc, u8 numt) {
 
 void GXDrawSphere(u8 numMajor, u8 numMinor) {
     GXAttrType ttype;
+    GXAttrType ttype2;
     f32 radius = 1.0f;
     f32 majorStep = 3.1415927f / numMajor;
     f32 minorStep = 6.2831855f / numMinor;
@@ -216,6 +218,7 @@ void GXDrawSphere(u8 numMajor, u8 numMinor) {
         z0 = radius * cosf(a);
         z1 = radius * cosf(b);
         GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT3, (numMinor + 1) * 2);
+        ttype2 = ttype;
         for (j = 0; j <= numMinor; j++) {
             f32 x, y;
             c = j * minorStep;
@@ -223,12 +226,12 @@ void GXDrawSphere(u8 numMajor, u8 numMinor) {
             y = sinf(c);
             GXPosition3f32(x * r1, y * r1, z1);
             GXNormal3f32((x * r1) / radius, (y * r1) / radius, z1 / radius);
-            if (ttype != GX_NONE) {
+            if (ttype2 != GX_NONE) {
                 GXTexCoord2f32((f32)j / (f32)numMinor, (f32)(i + 1) / (f32)numMajor);
             }
             GXPosition3f32(x * r0, y * r0, z0);
             GXNormal3f32((x * r0) / radius, (y * r0) / radius, z0 / radius);
-            if (ttype != GX_NONE) {
+            if (ttype2 != GX_NONE) {
                 GXTexCoord2f32((f32)j / (f32)numMinor, (f32)i / (f32)numMajor);
             }
         }
@@ -287,7 +290,7 @@ static void GXDrawCubeFace(f32 nx, f32 ny, f32 nz, f32 tx, f32 ty, f32 tz, f32 b
     }
 }
 
-void GXDrawCube(void) {
+static void GXDrawCube(void) {
     GXAttrType ntype;
     GXAttrType ttype;
 
@@ -353,7 +356,7 @@ static f32 verts[20][3] = {
     {  0.5f,       0.5f,       0.5 },
 };
 
-void GXDrawDodeca(void) {
+static void GXDrawDodeca(void) {
     u32 i;
     f32 *p0;
     f32 *p1;
@@ -402,7 +405,7 @@ static u8 ondex[8][3] = {
     { 1, 3, 5 },
 };
 
-void GXDrawOctahedron(void) {
+static void GXDrawOctahedron(void) {
     s32 i;
 
     GetVertState();
@@ -450,7 +453,7 @@ static u8 index[20][3] = {
     {  7,  2, 11 },
 };
 
-void GXDrawIcosahedron(void) {
+static void GXDrawIcosahedron(void) {
     s32 i;
 
     GetVertState();
@@ -460,7 +463,7 @@ void GXDrawIcosahedron(void) {
     RestoreVertState();
 }
 
-void GXDrawSphere1(u8 depth) {
+static void GXDrawSphere1(u8 depth) {
     s32 i;
 
     GetVertState();
@@ -534,7 +537,7 @@ static void SubDivNrm(u8 depth, u8 i, f32 (*data)[3], u8 (*ndx)[3]) {
     SubdivideNrm(depth, x0, x1, x2);
 }
 
-u32 GXGenNormalTable(u8 depth, f32* table) {
+static u32 GXGenNormalTable(u8 depth, f32* table) {
     s32 i;
 
     nrm_cnt = 0;

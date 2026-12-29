@@ -3520,7 +3520,7 @@ revolution/gx/GXPixel.c:
 
 revolution/gx/GXDraw.c:
 	.text       start:0x803C1270 end:0x803C1E80 align:16
-	.sdata2     start:0x8057E8A8 end:0x8057E8D8
+	.sdata2     start:0x8057E8A8 end:0x8057E8D4
 	.bss        start:0x805E8688 end:0x805E8910
 
 revolution/gx/GXDisplayList.c:
