@@ -9,19 +9,19 @@ IOSFd DiFD = -1;
 
 static volatile u8 requestInProgress = FALSE;
 static u8 breakRequested;
-static u8 callbackInProgress;
+static u8 callbackInProgress = FALSE;
 
-static u32 registerBuf[8] ALIGN_DECL(32);
-static u32 statusRegister[8] ALIGN_DECL(32);
-static u32 controlRegister[8] ALIGN_DECL(32);
-static s32 lastTicketError[8] ALIGN_DECL(32);
-
+static diCommand_t* diCommand;
+static char* pathBuf;
 static u32 readLength;
 static u32 spinUpValue;
 
-static diRegVals_t diRegValCache ALIGN_DECL(32);
+static u32 registerBuf[8] ALIGN_DECL(32);
+static u32 statusRegister[8] ALIGN_DECL(128);
+static u32 controlRegister[8] ALIGN_DECL(32);
+static s32 lastTicketError[8] ALIGN_DECL(32);
 
-static u8 DVDLowInitCalled = FALSE;
+static diRegVals_t diRegValCache ALIGN_DECL(32);
 
 typedef enum callbackType {
     BOGUS_TYPE = 0,
@@ -31,8 +31,6 @@ typedef enum callbackType {
 } callbackType_t;
 
 static int freeCommandBuf = 0;
-static diCommand_t* diCommand;
-static char* pathBuf;
 
 typedef struct dvdContext {
     DVDLowCallback callback;
@@ -45,6 +43,7 @@ typedef struct dvdContext {
 
 static int freeDvdContext = 0;
 static u8 dvdContextsInited = FALSE;
+static u8 DVDLowInitCalled = FALSE;
 static dvdContext_t dvdContexts[4] ALIGN_DECL(32);
 static IPCIOVector ioVec[10] ALIGN_DECL(32);
 
@@ -103,6 +102,7 @@ static void initDvdContexts(void) {
 
 IOSError doTransactionCallback(IOSError ret, void* context) {
     dvdContext_t* dvdContext = context;
+    (void)dvdContexts;
 
     if (dvdContext->contextMagic != 0xFEEBDAED) {
         OSReport("(doTransactionCallback) Error - context mangled!\n");
@@ -135,11 +135,7 @@ out:
     return 0;
 }
 
-// NOTE: function doesn't exist in TP debug, needed for string data
-IOSError doCoverCallback(IOSError err, void* context) {
-    OSReport("(doCoverCallback) Error - context mangled!\n");
-    return 0;
-}
+char __unused_doCoverCallback_0[] = "(doCoverCallback) Error - context mangled!\n";
 
 IOSError doPrepareCoverRegisterCallback(IOSError err, void* context) {
     dvdContext_t* dvdContext;
@@ -355,14 +351,11 @@ BOOL DVDLowOpenPartition(const u32 partitionWordOffset, const ESTicket* const eT
     return TRUE;
 }
 
-// NOTE: function doesn't exist in TP debug, needed for string data
-BOOL DVDLowOpenPartitionWithTmdAndTicket() {
-    OSReport("(%s) eTicket memory is unaligned\n", __FUNCTION__);
-    OSReport("(%s) tmd parameter cannot be NULL\n", __FUNCTION__);
-    OSReport("(%s) tmd memory is unaligned\n", __FUNCTION__);
-    OSReport("(%s) eTicket parameter cannot be NULL\n", __FUNCTION__);
-    return TRUE;
-}
+char __unused_DVDLowOpenPartitionWithTmdAndTicket_0[] = "DVDLowOpenPartitionWithTmdAndTicket";
+char __unused_DVDLowOpenPartitionWithTmdAndTicket_1[] = "(%s) eTicket memory is unaligned\n";
+char __unused_DVDLowOpenPartitionWithTmdAndTicket_2[] = "(%s) tmd parameter cannot be NULL\n";
+char __unused_DVDLowOpenPartitionWithTmdAndTicket_3[] = "(%s) tmd memory is unaligned\n";
+char __unused_DVDLowOpenPartitionWithTmdAndTicket_4[] = "(%s) eTicket parameter cannot be NULL\n";
 
 BOOL DVDLowOpenPartitionWithTmdAndTicketView(const u32 partitionWordOffset, const ESTicketView* const eTicketView, const u32 numTmdBytes, const ESTitleMeta* const tmd, const u32 numCertBytes, const u8* const certificates, DVDLowCallback callback) {
     dvdContext_t* dvdContext;
@@ -373,10 +366,10 @@ BOOL DVDLowOpenPartitionWithTmdAndTicketView(const u32 partitionWordOffset, cons
     }
 
     if (tmd == 0) {
-        OSReport("(%s) tmd parameter cannot be NULL\n", __FUNCTION__);
+        OSReport(__unused_DVDLowOpenPartitionWithTmdAndTicket_2, __FUNCTION__);
         return FALSE;
     } else if (((u32)tmd & 0x1F)) {
-        OSReport("(%s) tmd memory is unaligned\n", __FUNCTION__);
+        OSReport(__unused_DVDLowOpenPartitionWithTmdAndTicket_3, __FUNCTION__);
         return FALSE;
     }
 
@@ -531,11 +524,7 @@ BOOL DVDLowGetNoDiscOpenPartitionParams(const u32 partitionWordOffset, ESTicket*
     return TRUE;
 }
 
-// NOTE: function doesn't exist in TP debug, needed for string data
-BOOL DVDLowNoDiscOpenPartition() {
-    OSReport("DVDLowNoDiscOpenPartition");
-    return TRUE;
-}
+char __unused_DVDLowNoDiscOpenPartition_0[] = "DVDLowNoDiscOpenPartition";
 
 BOOL DVDLowClosePartition(DVDLowCallback callback) {
     dvdContext_t* dvdContext;
@@ -602,11 +591,7 @@ BOOL DVDLowStopMotor(u8 eject, u8 saving, DVDLowCallback callback) {
     return TRUE;
 }
 
-// NOTE: function doesn't exist in TP debug, needed for string data
-BOOL DVDLowWaitForCoverClose() {
-    OSReport("@@@ (DVDLowWaitForCoverClose) IOS_IoctlAsync returned error: %d\n");
-    return TRUE;
-}
+char __unused_DVDLowWaitForCoverClose_0[] = "@@@ (DVDLowWaitForCoverClose) IOS_IoctlAsync returned error: %d\n";
 
 BOOL DVDLowInquiry(DVDDriveInfo* info, DVDLowCallback callback) {
     dvdContext_t* dvdContext;
@@ -647,18 +632,14 @@ BOOL DVDLowRequestError(DVDLowCallback callback) {
     return TRUE;
 }
 
-BOOL DVDLowSetSpinupFlag(u32 spinUp) {
-    "(DVDLowSetSpinupFlag): Synch functions can't be called in callbacks\n";  // dead string
+char __unused_spinup_dead[] = "(DVDLowSetSpinupFlag): Synch functions can't be called in callbacks\n";
 
+BOOL DVDLowSetSpinupFlag(u32 spinUp) {
     spinUpValue = spinUp;
     return TRUE;
 }
 
-// NOTE: function doesn't exist in TP debug, needed for string data
-BOOL DVDLowNotifyReset() {
-    OSReport("@@@ (DVDLowNotifyReset) IOS_IoctlAsync returned error: %d\n");
-    return TRUE;
-}
+char __unused_DVDLowNotifyReset_0[] = "@@@ (DVDLowNotifyReset) IOS_IoctlAsync returned error: %d\n";
 
 BOOL DVDLowReset(DVDLowCallback callback) {
     dvdContext_t* dvdContext;
@@ -701,42 +682,13 @@ BOOL DVDLowAudioBufferConfig(u32 enable, u32 size, DVDLowCallback callback) {
     return TRUE;
 }
 
-// NOTE: function doesn't exist in TP debug, needed for string data
-u32 DVDLowGetCoverStatus() {
-    OSReport("(DVDLowGetCoverStatus): Synch functions can't be called in callbacks\n");
-    OSReport("@@@ (DVDLowGetCoverStatus) IOS_Ioctl returned error: %d\n");
-    return TRUE;
-}
-
-// NOTE: function doesn't exist in TP debug, needed for string data
-u32 DVDLowReadDVD() {
-    OSReport("@@@ (DVDLowReadDVD) IOS_IoctlAsync returned error: %d\n");
-    return TRUE;
-}
-
-// NOTE: function doesn't exist in TP debug, needed for string data
-BOOL DVDLowReadDVDConfig() {
-    OSReport("@@@ (DVDLowReadDVDConfig) IOS_IoctlAsync returned error: %d\n");
-    return TRUE;
-}
-
-// NOTE: function doesn't exist in TP debug, needed for string data
-BOOL DVDLowReadDvdCopyright() {
-    OSReport("@@@ (DVDLowReadDvdCopyright) IOS_IoctlAsync returned error: %d\n");
-    return TRUE;
-}
-
-// NOTE: function doesn't exist in TP debug, needed for string data
-BOOL DVDLowReadDvdPhysical() {
-    OSReport("@@@ (DVDLowReadDvdPhysical) IOS_IoctlAsync returned error: %d\n");
-    return TRUE;
-}
-
-// NOTE: function doesn't exist in TP debug, needed for string data
-BOOL DVDLowReadDvdDiscKey() {
-    OSReport("@@@ (DVDLowReadDvdDiscKey) IOS_IoctlAsync returned error: %d\n");
-    return TRUE;
-}
+char __unused_DVDLowGetCoverStatus_0[] = "(DVDLowGetCoverStatus): Synch functions can't be called in callbacks\n";
+char __unused_DVDLowGetCoverStatus_1[] = "@@@ (DVDLowGetCoverStatus) IOS_Ioctl returned error: %d\n";
+char __unused_DVDLowReadDVD_0[] = "@@@ (DVDLowReadDVD) IOS_IoctlAsync returned error: %d\n";
+char __unused_DVDLowReadDVDConfig_0[] = "@@@ (DVDLowReadDVDConfig) IOS_IoctlAsync returned error: %d\n";
+char __unused_DVDLowReadDvdCopyright_0[] = "@@@ (DVDLowReadDvdCopyright) IOS_IoctlAsync returned error: %d\n";
+char __unused_DVDLowReadDvdPhysical_0[] = "@@@ (DVDLowReadDvdPhysical) IOS_IoctlAsync returned error: %d\n";
+char __unused_DVDLowReadDvdDiscKey_0[] = "@@@ (DVDLowReadDvdDiscKey) IOS_IoctlAsync returned error: %d\n";
 
 BOOL DVDLowReportKey(DVDVideoReportKey* reportKey, u32 format, u32 lsn, DVDLowCallback callback) {
     dvdContext_t* dvdContext;
@@ -760,41 +712,12 @@ BOOL DVDLowReportKey(DVDVideoReportKey* reportKey, u32 format, u32 lsn, DVDLowCa
     return TRUE;
 }
 
-// NOTE: function doesn't exist in TP debug, needed for string data
-BOOL DVDLowOffset() {
-    OSReport("@@@ (DVDLowOffset) IOS_IoctlAsync returned error: %d\n");
-    return TRUE;
-}
-
-// NOTE: function doesn't exist in TP debug, needed for string data
-BOOL DVDLowStopLaser() {
-    OSReport("@@@ (DVDLowStopLaser) IOS_IoctlAsync returned error: %d\n");
-    return TRUE;
-}
-
-// NOTE: function doesn't exist in TP debug, needed for string data
-BOOL DVDLowReadDiskBca() {
-    OSReport("@@@ (DVDLowReadDiskBca) IOS_IoctlAsync returned error: %d\n");
-    return TRUE;
-}
-
-// NOTE: function doesn't exist in TP debug, needed for string data
-BOOL DVDLowSerMeasControl() {
-    OSReport("@@@ (DVDLowSerMeasControl) IOS_IoctlAsync returned error: %d\n");
-    return TRUE;
-}
-
-// NOTE: function doesn't exist in TP debug, needed for string data
-BOOL DVDLowRequestDiscStatus() {
-    OSReport("@@@ (DVDLowRequestDiscStatus) IOS_IoctlAsync returned error: %d\n");
-    return TRUE;
-}
-
-// NOTE: function doesn't exist in TP debug, needed for string data
-BOOL DVDLowRequestRetryNumber() {
-    OSReport("@@@ (DVDLowRequestRetryNumber) IOS_IoctlAsync returned error: %d\n");
-    return TRUE;
-}
+char __unused_DVDLowOffset_0[] = "@@@ (DVDLowOffset) IOS_IoctlAsync returned error: %d\n";
+char __unused_DVDLowStopLaser_0[] = "@@@ (DVDLowStopLaser) IOS_IoctlAsync returned error: %d\n";
+char __unused_DVDLowReadDiskBca_0[] = "@@@ (DVDLowReadDiskBca) IOS_IoctlAsync returned error: %d\n";
+char __unused_DVDLowSerMeasControl_0[] = "@@@ (DVDLowSerMeasControl) IOS_IoctlAsync returned error: %d\n";
+char __unused_DVDLowRequestDiscStatus_0[] = "@@@ (DVDLowRequestDiscStatus) IOS_IoctlAsync returned error: %d\n";
+char __unused_DVDLowRequestRetryNumber_0[] = "@@@ (DVDLowRequestRetryNumber) IOS_IoctlAsync returned error: %d\n";
 
 BOOL DVDLowSetMaximumRotation(u32 subcmd, DVDLowCallback callback) {
     dvdContext_t* dvdContext;
@@ -863,12 +786,8 @@ BOOL DVDLowSeek(u32 wordOffset, DVDLowCallback callback) {
     return TRUE;
 }
 
-// NOTE: function doesn't exist in TP debug, needed for string data
-BOOL DVDLowGetCoverReg() {
-    OSReport("(DVDLowGetCoverReg): Synch functions can't be called in callbacks\n");
-    OSReport("@@@ (DVDLowGetCoverReg) IOS_Ioctl returned error: %d\n");
-    return TRUE;
-}
+char __unused_DVDLowGetCoverReg_0[] = "(DVDLowGetCoverReg): Synch functions can't be called in callbacks\n";
+char __unused_DVDLowGetCoverReg_1[] = "@@@ (DVDLowGetCoverReg) IOS_Ioctl returned error: %d\n";
 
 u32 DVDLowGetCoverRegister(void) {
     return diRegValCache.CoverRegVal;
@@ -890,7 +809,7 @@ BOOL DVDLowPrepareCoverRegister(DVDLowCallback callback) {
     diCommand[freeCommandBuf].theCommand = 0x7A;
     requestInProgress = TRUE;
     dvdContext = newContext(callback, 1);
-    rv = IOS_IoctlAsync(DiFD, 0x7A, &diCommand[freeCommandBuf], sizeof(diCommand_t), registerBuf, sizeof(registerBuf), doTransactionCallback, dvdContext);
+    rv = IOS_IoctlAsync(DiFD, 0x7A, &diCommand[freeCommandBuf], sizeof(diCommand_t), registerBuf, sizeof(registerBuf), doPrepareCoverRegisterCallback, dvdContext);
 
     if (rv != IOS_ERROR_OK) {
         OSReport("@@@ (DVDLowPrepareCoverRegsiter) IOS_IoctlAsync returned error: %d\n", rv);
@@ -974,8 +893,4 @@ BOOL __DVDLowTestAlarm(const OSAlarm *) {
     return FALSE;
 }
 
-// NOTE: function doesn't exist in TP debug, needed for string data
-BOOL DVDLowEnableDvdVideo() {
-    OSReport("@@@ (DVDLowEnableDvdVideo) IOS_IoctlAsync returned error: %d\n");
-    return TRUE;
-}
+char __unused_DVDLowEnableDvdVideo_0[] = "@@@ (DVDLowEnableDvdVideo) IOS_IoctlAsync returned error: %d\n";

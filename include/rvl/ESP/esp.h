@@ -60,8 +60,8 @@ typedef struct ESTitleMetaHead {
 
 typedef struct ESTitleMeta {
     ESTitleMetaHead head;           // at 0x0
-    u8 rest[0x4A00 - 0x18C];        // at 0x18C
-} ESTitleMeta;                      // size 0x4A00
+    u8 rest[0x49E4 - 0x18C];        // at 0x18C
+} ESTitleMeta;                      // size 0x49E4
 
 typedef struct ESTmdView {
     u8 dummy[0x4A00];

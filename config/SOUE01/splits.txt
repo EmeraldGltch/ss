@@ -3580,9 +3580,9 @@ revolution/dvd/dvdDeviceError.c:
 
 revolution/dvd/dvd_broadway.c:
 	.text       start:0x803C9A00 end:0x803CC0A8 align:16
-	.data       start:0x80561078 end:0x80561F80
+	.data       start:0x80561078 end:0x80561F7E
 	.sdata      start:0x80574A98 end:0x80574AA8
-	.sbss       start:0x80576318 end:0x80576340
+	.sbss       start:0x80576318 end:0x80576339
 	.bss        start:0x805EDFA0 end:0x805EE160
 
 revolution/mem/mem_heapCommon.c:
