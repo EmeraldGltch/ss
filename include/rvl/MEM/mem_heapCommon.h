@@ -62,8 +62,8 @@ void MEMiFinalizeHeap(MEMiHeapHead *heap);
 MEMiHeapHead *MEMFindContainHeap(const void *memBlock);
 MEMiHeapHead *MEMFindParentHeap(const MEMiHeapHead *pHandle);
 
-static inline int GetUIntPtr(const void *p) {
-    return (int)p;
+static inline u32 GetUIntPtr(const void *p) {
+    return (u32)p;
 }
 
 static inline void *AddU32ToPtr(const void *p, u32 ofs) {

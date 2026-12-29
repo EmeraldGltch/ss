@@ -3587,8 +3587,8 @@ revolution/dvd/dvd_broadway.c:
 
 revolution/mem/mem_heapCommon.c:
 	.text       start:0x803CC0B0 end:0x803CC93C align:16
-	.sbss       start:0x80576340 end:0x80576348
-	.bss        start:0x805EE160 end:0x805EE1A0
+	.sbss       start:0x80576340 end:0x80576344
+	.bss        start:0x805EE160 end:0x805EE188
 
 revolution/mem/mem_expHeap.c:
 	.text       start:0x803CC940 end:0x803CD598 align:16

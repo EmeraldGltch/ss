@@ -1505,7 +1505,7 @@ config.libs = [
             Object(Matching, "revolution/dvd/dvdFatal.c"),
             Object(Matching, "revolution/dvd/dvdDeviceError.c"),
             Object(Matching, "revolution/dvd/dvd_broadway.c"),
-            Object(NonMatching, "revolution/mem/mem_heapCommon.c"),
+            Object(Matching, "revolution/mem/mem_heapCommon.c"),
             Object(NonMatching, "revolution/mem/mem_expHeap.c"),
             Object(NonMatching, "revolution/mem/mem_frameHeap.c"),
             Object(NonMatching, "revolution/mem/mem_allocator.c"),
