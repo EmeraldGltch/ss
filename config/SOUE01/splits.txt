@@ -3525,7 +3525,7 @@ revolution/gx/GXDraw.c:
 
 revolution/gx/GXDisplayList.c:
 	.text       start:0x803C1E80 end:0x803C2064 align:16
-	.bss        start:0x805E8910 end:0x805E9040
+	.bss        start:0x805E8910 end:0x805E9010
 
 revolution/gx/GXTransform.c:
 	.text       start:0x803C2070 end:0x803C2828 align:16

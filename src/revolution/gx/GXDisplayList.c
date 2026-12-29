@@ -3,12 +3,12 @@
 
 #include <cstring>
 
-static __GXFifoObj DisplayListFifo;
-static volatile __GXFifoObj* OldCPUFifo;
+static GXFifoObj DisplayListFifo;
+static GXFifoObj OldCPUFifo;
 static GXData __savedGXdata;
 
 void GXBeginDisplayList(void* list, u32 size) {
-    __GXFifoObj* CPUFifo = (__GXFifoObj*)GXGetCPUFifo();
+    __GXFifoObj* fifo = (__GXFifoObj*)&DisplayListFifo;
 
     CHECK_GXBEGIN(137, "GXBeginDisplayList");
     ASSERTMSGLINE(138, !__GXData->inDispList, "GXBeginDisplayList: display list already in progress");
@@ -23,39 +23,31 @@ void GXBeginDisplayList(void* list, u32 size) {
         memcpy(&__savedGXdata, __GXData, sizeof(__savedGXdata));
     }
 
-    DisplayListFifo.base = (u8*)list;
-    DisplayListFifo.top = (u8*)list + size - 4;
-    DisplayListFifo.size = size;
-    DisplayListFifo.count = 0;
-    DisplayListFifo.rdPtr = list;
-    DisplayListFifo.wrPtr = list;
+    fifo->base = (u8*)list;
+    fifo->top = (u8*)list + size - 4;
+    fifo->size = size;
+    fifo->count = 0;
+    fifo->rdPtr = list;
+    fifo->wrPtr = list;
     __GXData->inDispList = 1;
-    GXSaveCPUFifo((GXFifoObj*)CPUFifo);
-    OldCPUFifo = CPUFifo;
+    GXSaveCPUFifo((GXFifoObj*)&OldCPUFifo);
+    GXGetCPUFifo((GXFifoObj*)&OldCPUFifo);
     GXSetCPUFifo((GXFifoObj*)&DisplayListFifo);
     GXResetWriteGatherPipe();
 }
 
 u32 GXEndDisplayList(void) {
-    u32 ov;
-#if DEBUG
-    u32 reg;
-#endif
+    u8 ov;
     BOOL enabled;
     u32 cpenable;
 
     CHECK_GXBEGIN(195, "GXEndDisplayList");
     ASSERTMSGLINE(196, __GXData->inDispList == TRUE, "GXEndDisplayList: no display list in progress");
     GXFlush();
-#if DEBUG
-    reg = GX_GET_PI_REG(5);
-    ov = (reg >> 26) & 1;
-#else
-    ov = (GX_GET_PI_REG(5) >> 26) & 1;
-#endif
-    __GXSaveCPUFifoAux(&DisplayListFifo);
+    GXGetCPUFifo((GXFifoObj*)&DisplayListFifo);
+    ov = GXGetFifoWrap((GXFifoObj*)&DisplayListFifo);
     ASSERTMSGLINE(213, !ov, "GXEndDisplayList: display list commands overflowed buffer");
-    GXSetCPUFifo((GXFifoObj*)OldCPUFifo);
+    GXSetCPUFifo((GXFifoObj*)&OldCPUFifo);
 
     if (__GXData->dlSaveContext != 0) {
         enabled = OSDisableInterrupts();
@@ -67,7 +59,7 @@ u32 GXEndDisplayList(void) {
 
     __GXData->inDispList = 0;
     if (!ov) {
-        return DisplayListFifo.count;
+        return GXGetFifoCount((GXFifoObj*)&DisplayListFifo);
     }
 
     return 0;
