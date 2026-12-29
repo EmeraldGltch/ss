@@ -34,7 +34,7 @@ static void WriteProjPS(const __REGISTER f32 proj[6], __REGISTER volatile void* 
     __REGISTER f32 p01, p23, p45;
 
 #ifdef __MWERKS__
-    asm {
+    asm volatile {
         psq_l  p01,  0(proj), 0, 0
         psq_l  p23,  8(proj), 0, 0
         psq_l  p45, 16(proj), 0, 0
@@ -48,7 +48,7 @@ static void WriteProjPS(const __REGISTER f32 proj[6], __REGISTER volatile void* 
 static void Copy6Floats(const __REGISTER f32 src[6], __REGISTER volatile f32* dest) {
     __REGISTER f32 ps01, ps23, ps45;
 
-    asm {
+    asm volatile {
         psq_l  ps01,  0(src), 0, 0
         psq_l  ps23,  8(src), 0, 0
         psq_l  ps45, 16(src), 0, 0
@@ -59,10 +59,10 @@ static void Copy6Floats(const __REGISTER f32 src[6], __REGISTER volatile f32* de
 }
 
 void __GXSetProjection(void) {
+#if DEBUG
     u32 reg = 0x00061020;
     GX_WRITE_U8(0x10);
     GX_WRITE_U32(reg);
-#if DEBUG
     GX_WRITE_XF_REG_F(32, __GXData->projMtx[0]);
     GX_WRITE_XF_REG_F(33, __GXData->projMtx[1]);
     GX_WRITE_XF_REG_F(34, __GXData->projMtx[2]);
@@ -71,7 +71,21 @@ void __GXSetProjection(void) {
     GX_WRITE_XF_REG_F(37, __GXData->projMtx[5]);
     GX_WRITE_XF_REG_2(38, __GXData->projType);
 #else
-    WriteProjPS(__GXData->projMtx, (volatile void*)GXFIFO_ADDR);
+    u32 reg = 0x00061020;
+    __REGISTER const f32* proj = __GXData->projMtx;
+    __REGISTER volatile void* dest = (volatile void*)GXFIFO_ADDR;
+    __REGISTER f32 p45, p23, p01;
+
+    GX_WRITE_U8(0x10);
+    GX_WRITE_U32(reg);
+    asm volatile {
+        psq_l  p01,  0(proj), 0, 0
+        psq_l  p23,  8(proj), 0, 0
+        psq_l  p45, 16(proj), 0, 0
+        psq_st p01,  0(dest), 0, 0
+        psq_st p23,  0(dest), 0, 0
+        psq_st p45,  0(dest), 0, 0
+    }
     GX_WRITE_U32(__GXData->projType);
 #endif
 }
@@ -117,6 +131,7 @@ void GXSetProjectionv(const f32* ptr) {
 #define qr0 0
 
 void GXGetProjectionv(f32* ptr) {
+    GXData* gxData;
     ASSERTMSGLINE(382, ptr, "GXGet*: invalid null pointer");
 
     ptr[0] = (u32)__GXData->projType != GX_PERSPECTIVE ? 1.0f : 0.0f;
@@ -129,7 +144,8 @@ void GXGetProjectionv(f32* ptr) {
     ptr[5] = __GXData->projMtx[4];
     ptr[6] = __GXData->projMtx[5];
 #else
-    Copy6Floats(__GXData->projMtx, &ptr[1]);
+    gxData = *(GXData* volatile*)&__GXData;
+    Copy6Floats(gxData->projMtx, &ptr[1]);
 #endif
 }
 
@@ -141,7 +157,7 @@ static void WriteMTXPS4x3(const __REGISTER f32 mtx[3][4], __REGISTER volatile f3
     __REGISTER f32 a20_a21;
     __REGISTER f32 a22_a23;
 
-    asm {
+    asm volatile {
         psq_l a00_a01, 0x00(mtx), 0, qr0
         psq_l a02_a03, 0x08(mtx), 0, qr0
         psq_l a10_a11, 0x10(mtx), 0, qr0
@@ -165,7 +181,7 @@ static void WriteMTXPS3x3from3x4(__REGISTER f32 mtx[3][4], __REGISTER volatile f
     __REGISTER f32 a20_a21;
     __REGISTER f32 a22_a23;
 
-    asm {
+    asm volatile {
         psq_l  a00_a01, 0x00(mtx), 0, qr0
         lfs    a02_a03, 0x08(mtx)
         psq_l  a10_a11, 0x10(mtx), 0, qr0
@@ -188,7 +204,7 @@ static void WriteMTXPS3x3(__REGISTER f32 mtx[3][3], __REGISTER volatile f32* des
     __REGISTER f32 a20_a21;
     __REGISTER f32 a22_nnn;
 
-    asm {
+    asm volatile {
         psq_l a00_a01, 0x00(mtx), 0, qr0
         psq_l a02_a10, 0x08(mtx), 0, qr0
         psq_l a11_a12, 0x10(mtx), 0, qr0
@@ -208,7 +224,7 @@ static void WriteMTXPS4x2(const __REGISTER f32 mtx[2][4], __REGISTER volatile f3
     __REGISTER f32 a10_a11;
     __REGISTER f32 a12_a13;
 
-    asm {
+    asm volatile {
         psq_l a00_a01, 0x00(mtx), 0, qr0
         psq_l a02_a03, 0x08(mtx), 0, qr0
         psq_l a10_a11, 0x10(mtx), 0, qr0
@@ -274,6 +290,7 @@ void GXLoadPosMtxIndx(u16 mtx_indx, u32 id) {
 }
 
 void GXLoadNrmMtxImm(const Mtx mtx, u32 id) {
+#if DEBUG
     u32 reg;
     u32 addr;
 
@@ -284,7 +301,6 @@ void GXLoadNrmMtxImm(const Mtx mtx, u32 id) {
 
     GX_WRITE_U8(0x10);
     GX_WRITE_U32(reg);
-#if DEBUG
     GX_WRITE_MTX_ELEM(addr + 0, mtx[0][0]);
     GX_WRITE_MTX_ELEM(addr + 1, mtx[0][1]);
     GX_WRITE_MTX_ELEM(addr + 2, mtx[0][2]);
@@ -295,11 +311,33 @@ void GXLoadNrmMtxImm(const Mtx mtx, u32 id) {
     GX_WRITE_MTX_ELEM(addr + 7, mtx[2][1]);
     GX_WRITE_MTX_ELEM(addr + 8, mtx[2][2]);
 #else
-    WriteMTXPS3x3from3x4((void*)mtx, &WGPIPE.f32);
+    asm volatile {
+        slwi r0, r4, 2
+        lis r5, 0xcc01
+        subf r4, r4, r0
+        li r0, 0x10
+        stb r0, -0x8000(r5)
+        addi r4, r4, 0x400
+        oris r0, r4, 0x8
+        stw r0, -0x8000(r5)
+        addi r4, r5, -0x8000
+        psq_l f5, 0x0(r3), 0, 0
+        lfs f4, 0x8(r3)
+        psq_l f3, 0x10(r3), 0, 0
+        lfs f2, 0x18(r3)
+        psq_l f1, 0x20(r3), 0, 0
+        lfs f0, 0x28(r3)
+        psq_st f5, 0x0(r4), 0, 0
+        stfs f4, -0x8000(r5)
+        psq_st f3, 0x0(r4), 0, 0
+        stfs f2, -0x8000(r5)
+        psq_st f1, 0x0(r4), 0, 0
+        stfs f0, -0x8000(r5)
+    }
 #endif
 }
 
-void GXLoadNrmMtxImm3x3(const f32 mtx[3][3], u32 id) {
+static void GXLoadNrmMtxImm3x3(const f32 mtx[3][3], u32 id) {
     u32 reg;
     u32 addr;
 
@@ -350,19 +388,36 @@ void GXSetCurrentMtx(u32 id) {
 
 void GXLoadTexMtxImm(const f32 mtx[][4], u32 id, GXTexMtxType type) {
     u32 reg;
-    u32 addr;
-    u32 count;
+    __REGISTER u32 addr;
+    __REGISTER u32 count;
+    __REGISTER u32 idr = id;
+    __REGISTER u32 tmp;
 
     CHECK_GXBEGIN(750, "GXLoadTexMtxImm");
 
     if (id >= GX_PTTEXMTX0) {
-        addr = (id - GX_PTTEXMTX0) * 4 + 0x500;
-        ASSERTMSGLINE(760, type == GX_MTX3x4, "GXLoadTexMtx: Invalid matrix type");
+        asm volatile {
+            subi tmp, idr, 0x40
+            slwi idr, tmp, 2
+            addi addr, idr, 0x500
+        }
     } else {
-        addr = id * 4;
+        asm volatile {
+            slwi addr, idr, 2
+        }
     }
-    count = (type == GX_MTX2x4) ? 8 : 12;
-    reg = addr | ((count - 1) << 16);
+    if (type == GX_MTX2x4) {
+        asm volatile {
+            li count, 8
+        }
+    } else {
+        asm volatile {
+            li count, 12
+        }
+    }
+    reg = addr;
+    count = count - 1;
+    reg |= (count << 16);
 
     GX_WRITE_U8(0x10);
     GX_WRITE_U32(reg);
@@ -390,7 +445,7 @@ void GXLoadTexMtxImm(const f32 mtx[][4], u32 id, GXTexMtxType type) {
 #endif
 }
 
-void GXLoadTexMtxIndx(u16 mtx_indx, u32 id, GXTexMtxType type) {
+static void GXLoadTexMtxIndx(u16 mtx_indx, u32 id, GXTexMtxType type) {
     u32 offset;
     u32 reg;
     u32 count;
@@ -441,12 +496,12 @@ void __GXSetViewport(void) {
     reg = 0x5101A;
     GX_WRITE_U8(0x10);
     GX_WRITE_U32(reg);
-    GX_WRITE_XF_REG_F(26, sx);
-    GX_WRITE_XF_REG_F(27, sy);
-    GX_WRITE_XF_REG_F(28, sz);
-    GX_WRITE_XF_REG_F(29, ox);
-    GX_WRITE_XF_REG_F(30, oy);
-    GX_WRITE_XF_REG_F(31, oz);
+    GX_WRITE_F32(sx);
+    GX_WRITE_F32(sy);
+    GX_WRITE_F32(sz);
+    GX_WRITE_F32(ox);
+    GX_WRITE_F32(oy);
+    GX_WRITE_F32(oz);
 }
 
 void GXSetViewportJitter(f32 left, f32 top, f32 wd, f32 ht, f32 nearz, f32 farz, u32 field) {
@@ -496,7 +551,7 @@ do { \
     } \
 } while (0)
 
-void GXSetZScaleOffset(f32 scale, f32 offset) {
+static void GXSetZScaleOffset(f32 scale, f32 offset) {
     f32 sz;
     f32 oz;
     f32 zmin;

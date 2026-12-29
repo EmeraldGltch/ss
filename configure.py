@@ -1495,7 +1495,7 @@ config.libs = [
             Object(Matching, "revolution/gx/GXPixel.c"),
             Object(Matching, "revolution/gx/GXDraw.c"),
             Object(Matching, "revolution/gx/GXDisplayList.c"),
-            Object(NonMatching, "revolution/gx/GXTransform.c"),
+            Object(Matching, "revolution/gx/GXTransform.c"),
             Object(NonMatching, "revolution/gx/GXPerf.c"),
             Object(NonMatching, "revolution/dvd/dvdfs.c"),
             Object(NonMatching, "revolution/dvd/dvd.c"),
