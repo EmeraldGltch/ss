@@ -354,7 +354,7 @@ void GXSetTevSwapModeTable(GXTevSwapSel table, GXTevColorChan red, GXTevColorCha
     __GXData->bpSentNot = 0;
 }
 
-void GXSetTevClampMode(void) {
+static void GXSetTevClampMode(void) {
     ASSERTMSGLINE(1012, 0, "GXSetTevClampMode: not available on this hardware");
 }
 
