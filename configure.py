@@ -1509,7 +1509,7 @@ config.libs = [
             Object(Matching, "revolution/mem/mem_expHeap.c"),
             Object(NonMatching, "revolution/mem/mem_frameHeap.c"),
             Object(Matching, "revolution/mem/mem_allocator.c"),
-            Object(NonMatching, "revolution/mem/mem_list.c"),
+            Object(Matching, "revolution/mem/mem_list.c"),
             Object(NonMatching, "revolution/dsp/dsp.c"),
             Object(NonMatching, "revolution/dsp/dsp_debug.c"),
             Object(NonMatching, "revolution/dsp/dsp_task.c"),
