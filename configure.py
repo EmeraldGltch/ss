@@ -1500,7 +1500,7 @@ config.libs = [
             Object(Matching, "revolution/dvd/dvdfs.c"),
             Object(Matching, "revolution/dvd/dvd.c"),
             Object(Matching, "revolution/dvd/dvdqueue.c"),
-            Object(NonMatching, "revolution/dvd/dvderror.c"),
+            Object(Matching, "revolution/dvd/dvderror.c"),
             Object(NonMatching, "revolution/dvd/dvdidutils.c"),
             Object(NonMatching, "revolution/dvd/dvdFatal.c"),
             Object(NonMatching, "revolution/dvd/dvdDeviceError.c"),
