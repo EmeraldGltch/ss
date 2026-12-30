@@ -6,7 +6,7 @@
 
 static void  nandOpenCallback(ISFSError, void *);
 static void nandReadCloseCallback(ISFSError, void *);
-static void nandCloseCallback(ISFSError, void *);
+void nandCloseCallback(ISFSError, void *);
 static void nandSafeCloseCallback(ISFSError, void *);
 static void nandSafeOpenCallback(const ISFSError, void *);
 void nandReadOpenCallback(ISFSError, void *);
@@ -387,11 +387,11 @@ s32 nandSafeClose(NANDFileInfo* info, BOOL simple_flag) {
     return NAND_RESULT_INVALID;
 }
 
-NANDResult NANDPrivateSafeOpenAsync(const char* path, NANDFileInfo* info, const u8 accType, void* buf, const u32 length, NANDAsyncCallback cb, NANDCommandBlock* block) {
+static NANDResult NANDPrivateSafeOpenAsync(const char* path, NANDFileInfo* info, const u8 accType, void* buf, const u32 length, NANDAsyncCallback cb, NANDCommandBlock* block) {
     return nandSafeOpenAsync(path, info, accType, buf, length, cb, block, TRUE, FALSE);
 }
 
-s32 nandSafeOpenAsync(const char* path, NANDFileInfo* info, const u8 accType, void* buf, const u32 length, NANDAsyncCallback cb, NANDCommandBlock* block, BOOL privilege_flag, BOOL simple_flag) {
+static s32 nandSafeOpenAsync(const char* path, NANDFileInfo* info, const u8 accType, void* buf, const u32 length, NANDAsyncCallback cb, NANDCommandBlock* block, BOOL privilege_flag, BOOL simple_flag) {
     if (!nandIsInitialized()) {
         return NAND_RESULT_FATAL_ERROR;
     }
@@ -439,7 +439,7 @@ s32 nandSafeOpenAsync(const char* path, NANDFileInfo* info, const u8 accType, vo
     }
 }
 
-void nandSafeOpenCallback(const ISFSError result, void* ctxt) {
+static void nandSafeOpenCallback(const ISFSError result, void* ctxt) {
     NANDCommandBlock* b = (NANDCommandBlock*)ctxt;
 
     if (result >= 0 || (result == ISFS_ERROR_EXISTS && b->state == 0)) {
@@ -530,7 +530,7 @@ void nandSafeOpenCallback(const ISFSError result, void* ctxt) {
     }
 }
 
-void nandReadOpenCallback(ISFSError result, void* ctxt) {
+static void nandReadOpenCallback(ISFSError result, void* ctxt) {
     NANDCommandBlock* b = (NANDCommandBlock*)ctxt;
 
     if (result >= 0) {
@@ -549,15 +549,15 @@ void nandReadOpenCallback(ISFSError result, void* ctxt) {
     }
 }
 
-void dummyStrings() {
+static void dummyStrings() {
     OSReport("NULL pointer detected.");
 }
 
-NANDResult NANDSafeCloseAsync(NANDFileInfo* info, NANDAsyncCallback cb, NANDCommandBlock* block) {
+static NANDResult NANDSafeCloseAsync(NANDFileInfo* info, NANDAsyncCallback cb, NANDCommandBlock* block) {
     return nandSafeCloseAsync(info, cb, block, FALSE);
 }
 
-s32 nandSafeCloseAsync(NANDFileInfo* info, NANDAsyncCallback cb, NANDCommandBlock* block, BOOL simple_flag) {
+static s32 nandSafeCloseAsync(NANDFileInfo* info, NANDAsyncCallback cb, NANDCommandBlock* block, BOOL simple_flag) {
     ISFSError err = ISFS_ERROR_UNKNOWN;
 
     if (!nandIsInitialized()) {
@@ -585,7 +585,7 @@ s32 nandSafeCloseAsync(NANDFileInfo* info, NANDAsyncCallback cb, NANDCommandBloc
     return nandConvertErrorCode(err);
 }
 
-void nandSafeCloseCallback(ISFSError result, void* ctxt) {
+static void nandSafeCloseCallback(ISFSError result, void* ctxt) {
     NANDCommandBlock* b = (NANDCommandBlock*)ctxt;
 
     if (result == 0) {
@@ -641,7 +641,7 @@ static void nandReadCloseCallback(ISFSError result, void* ctxt) {
     ((NANDAsyncCallback)(b->callback))(nandConvertErrorCode(result), b);
 }
 
-static void nandCloseCallback(ISFSError result, void* ctxt) {
+void nandCloseCallback(ISFSError result, void* ctxt) {
     NANDCommandBlock* b = (NANDCommandBlock*)ctxt;
 
     if (result == 0) {
@@ -650,6 +650,75 @@ static void nandCloseCallback(ISFSError result, void* ctxt) {
     }
     
     ((NANDAsyncCallback)(b->callback))(nandConvertErrorCode(result), b);
+}
+
+NANDResult NANDSimpleSafeCancel(NANDFileInfo* info) {
+    if (!nandIsInitialized()) {
+        return NAND_RESULT_FATAL_ERROR;
+    }
+
+    if (info->accType == 1) {
+        if (info->stage == 0) {
+            return NAND_RESULT_OK;
+        } else if (info->stage == 2) {
+            return nandConvertErrorCode(ISFS_Close(info->fileDescriptor));
+        } else {
+            return NAND_RESULT_INVALID;
+        }
+    } else if (info->accType == 2 || info->accType == 3) {
+        ISFSError ret;
+
+        if (info->stage == 8) {
+            return NAND_RESULT_INVALID;
+        }
+        if (info->stage == 7) {
+            ret = ISFS_Delete((const u8*)info->tmpPath);
+            if (ret == 0) {
+                info->stage = 0;
+            } else {
+                return nandConvertErrorCode(ret);
+            }
+        }
+        if (info->stage == 6) {
+            ret = ISFS_Delete((const u8*)info->tmpPath);
+            if (ret == 0) {
+                info->stage = 2;
+            } else {
+                return nandConvertErrorCode(ret);
+            }
+        }
+        if (info->stage == 5) {
+            ret = ISFS_Close(info->fileDescriptor);
+            if (ret == 0) {
+                info->stage = 4;
+            } else {
+                return nandConvertErrorCode(ret);
+            }
+        }
+        if (info->stage == 4) {
+            ret = ISFS_Delete((const u8*)info->tmpPath);
+            if (ret == 0) {
+                info->stage = 2;
+            } else {
+                return nandConvertErrorCode(ret);
+            }
+        }
+        if (info->stage == 2) {
+            ret = ISFS_Close(info->origFd);
+            if (ret == 0) {
+                info->stage = 0;
+            } else {
+                return nandConvertErrorCode(ret);
+            }
+        }
+
+        if (info->stage <= 1) {
+            return NAND_RESULT_OK;
+        }
+        return NAND_RESULT_UNKNOWN;
+    } else {
+        return NAND_RESULT_INVALID;
+    }
 }
 
 static ISFSError nandCopy(s32 fd, s32 origFd, void* buf, const u32 length) {
