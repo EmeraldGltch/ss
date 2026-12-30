@@ -24,12 +24,12 @@ typedef enum {
 typedef void (*DSPTaskCallback)(struct DSPTask *task);
 
 typedef struct DSPTask {
-    u32 state; // at 0x0
+    vu32 state; // at 0x0
     union {
         u32 prio; // at 0x4
         u32 priority;
     };
-    u32 flags; // at 0x8
+    vu32 flags; // at 0x8
     union {
         void *iramMmemAddr; // at 0xC
         void *iram_mmem_addr;
