@@ -1514,7 +1514,7 @@ config.libs = [
             Object(Matching, "revolution/dsp/dsp.c"),
             Object(Matching, "revolution/dsp/dsp_debug.c"),
             Object(Matching, "revolution/dsp/dsp_task.c"),
-            Object(NonMatching, "revolution/esp/esp.c"),
+            Object(Matching, "revolution/esp/esp.c"),
             Object(NonMatching, "revolution/cx/CXStreamingUncompression.c"),
             Object(NonMatching, "revolution/cx/CXUncompression.c"),
             Object(NonMatching, "revolution/cx/CXSecureUncompression.c"),
