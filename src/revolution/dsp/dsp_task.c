@@ -93,40 +93,33 @@ void __DSPHandler(s16 intr, OSContext* context) {
         break;
     case 0xDCD10003:
         if (__DSP_rude_task_pending) {
-            if (__DSP_curr_task->done_cb != NULL)
-                __DSP_curr_task->done_cb(__DSP_curr_task);
+            if (__DSP_curr_task != __DSP_rude_task) {
+                if (__DSP_curr_task->done_cb != NULL)
+                    __DSP_curr_task->done_cb(__DSP_curr_task);
 
-            DSPSendMailToDSP(0xCDD10001);
-            while (DSPCheckMailToDSP() != 0)
-                ;
-            __DSP_exec_task(NULL, __DSP_rude_task);
-            __DSP_remove_task(__DSP_curr_task);
-            __DSP_curr_task = __DSP_rude_task;
+                DSPSendMailToDSP(0xCDD10001);
+                while (DSPCheckMailToDSP() != 0)
+                    ;
+                __DSP_exec_task(NULL, __DSP_rude_task);
+                __DSP_remove_task(__DSP_curr_task);
+                __DSP_curr_task = __DSP_rude_task;
+                __DSP_rude_task = NULL;
+                __DSP_rude_task_pending = 0;
+                break;
+            }
             __DSP_rude_task = NULL;
             __DSP_rude_task_pending = 0;
-        } else {
-            if (__DSP_curr_task->next == NULL) {
-                if (__DSP_curr_task == __DSP_first_task) {
-                    if (__DSP_curr_task->done_cb != NULL)
-                        __DSP_curr_task->done_cb(__DSP_curr_task);
+        }
+        if (__DSP_curr_task->next == NULL) {
+            if (__DSP_curr_task == __DSP_first_task) {
+                if (__DSP_curr_task->done_cb != NULL)
+                    __DSP_curr_task->done_cb(__DSP_curr_task);
 
-                    DSPSendMailToDSP(0xCDD10002);
-                    while (DSPCheckMailToDSP() != 0)
-                        ;
-                    __DSP_curr_task->state = 3;
-                    __DSP_remove_task(__DSP_curr_task);
-                } else {
-                    if (__DSP_curr_task->done_cb != NULL)
-                        __DSP_curr_task->done_cb(__DSP_curr_task);
-
-                    DSPSendMailToDSP(0xCDD10001);
-                    while (DSPCheckMailToDSP() != 0)
-                        ;
-                    __DSP_curr_task->state = 3;
-                    __DSP_exec_task(NULL, __DSP_first_task);
-                    __DSP_curr_task = __DSP_first_task;
-                    __DSP_remove_task(__DSP_last_task);
-                }
+                DSPSendMailToDSP(0xCDD10002);
+                while (DSPCheckMailToDSP() != 0)
+                    ;
+                __DSP_curr_task->state = 3;
+                __DSP_remove_task(__DSP_curr_task);
             } else {
                 if (__DSP_curr_task->done_cb != NULL)
                     __DSP_curr_task->done_cb(__DSP_curr_task);
@@ -135,10 +128,21 @@ void __DSPHandler(s16 intr, OSContext* context) {
                 while (DSPCheckMailToDSP() != 0)
                     ;
                 __DSP_curr_task->state = 3;
-                __DSP_exec_task(NULL, __DSP_curr_task->next);
-                __DSP_curr_task = __DSP_curr_task->next;
-                __DSP_remove_task(__DSP_curr_task->prev);
+                __DSP_exec_task(NULL, __DSP_first_task);
+                __DSP_curr_task = __DSP_first_task;
+                __DSP_remove_task(__DSP_last_task);
             }
+        } else {
+            if (__DSP_curr_task->done_cb != NULL)
+                __DSP_curr_task->done_cb(__DSP_curr_task);
+
+            DSPSendMailToDSP(0xCDD10001);
+            while (DSPCheckMailToDSP() != 0)
+                ;
+            __DSP_curr_task->state = 3;
+            __DSP_exec_task(NULL, __DSP_curr_task->next);
+            __DSP_curr_task = __DSP_curr_task->next;
+            __DSP_remove_task(__DSP_curr_task->prev);
         }
         break;
     case 0xDCD10004:
@@ -313,7 +317,9 @@ void __DSP_insert_task(DSPTask* task) {
     }
 }
 
-void __DSP_add_task(DSPTask* task) {
+char __DSP_add_task_unused_string[] = "__DSP_add_task() : Added task    : 0x%08X\n";
+
+static void __DSP_add_task(DSPTask* task) {
     ASSERTMSGLINE(771, task != NULL, "__DSP_add_task(): Why are you adding a NULL task?\n");
 
     if (__DSP_last_task == NULL) {

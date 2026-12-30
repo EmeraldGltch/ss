@@ -3619,7 +3619,7 @@ revolution/dsp/dsp_debug.c:
 
 revolution/dsp/dsp_task.c:
 	.text       start:0x803CDFD0 end:0x803CE868 align:16
-	.data       start:0x80562000 end:0x80562140
+	.data       start:0x80562000 end:0x8056213B
 	.sbss       start:0x80576350 end:0x80576368
 
 revolution/esp/esp.c:
