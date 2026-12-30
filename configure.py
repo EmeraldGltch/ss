@@ -1518,7 +1518,7 @@ config.libs = [
             Object(NonMatching, "revolution/cx/CXStreamingUncompression.c"),
             Object(NonMatching, "revolution/cx/CXUncompression.c"),
             Object(NonMatching, "revolution/cx/CXSecureUncompression.c"),
-            Object(NonMatching, "revolution/nand/nand.c"),
+            Object(Matching, "revolution/nand/nand.c"),
             Object(NonMatching, "revolution/nand/NANDOpenClose.c"),
             Object(NonMatching, "revolution/nand/NANDCore.c"),
             Object(NonMatching, "revolution/nand/NANDCheck.c"),

@@ -238,12 +238,12 @@ ISFSError nandCreateDir(const char* path, const u8 perm, const u8 attr,
     }
 }
 
-NANDResult NANDPrivateCreateDir(const char* path, u8 perm, u8 attr) {
+NANDResult NANDCreateDir(const char* path, u8 perm, u8 attr) {
     if (!nandIsInitialized()) {
         return NAND_RESULT_FATAL_ERROR;
     }
 
-    return nandConvertErrorCode(nandCreateDir(path, perm, attr, NULL, FALSE, TRUE));
+    return nandConvertErrorCode(nandCreateDir(path, perm, attr, NULL, FALSE, FALSE));
 }
 
 NANDResult NANDPrivateCreateDirAsync(const char* path, u8 perm, u8 attr,
@@ -316,7 +316,7 @@ NANDResult NANDGetLength(NANDFileInfo* info, u32* length) {
     return nandConvertErrorCode(nandGetFileStatus(info->fileDescriptor, length, NULL));
 }
 
-void nandGetFileStatusAsyncCallback(ISFSError result, void* ctxt) {
+static void nandGetFileStatusAsyncCallback(ISFSError result, void* ctxt) {
     NANDCommandBlock* b = (NANDCommandBlock*)ctxt;
     FSFileStats* fstat = (FSFileStats*)OSRoundUp32B((u32)(b->absPath));
 
@@ -338,7 +338,7 @@ static ISFSError nandGetFileStatusAsync(IOSFd fd, NANDCommandBlock* block) {
     return ISFS_GetFileStatsAsync(fd, fstat, nandGetFileStatusAsyncCallback, block);
 }
 
-NANDResult NANDGetLengthAsync(NANDFileInfo* info, u32* length, NANDAsyncCallback cb, NANDCommandBlock* block) {
+static NANDResult NANDGetLengthAsync(NANDFileInfo* info, u32* length, NANDAsyncCallback cb, NANDCommandBlock* block) {
     if (!nandIsInitialized()) {
         return NAND_RESULT_FATAL_ERROR;
     }
@@ -349,7 +349,7 @@ NANDResult NANDGetLengthAsync(NANDFileInfo* info, u32* length, NANDAsyncCallback
     return nandConvertErrorCode(nandGetFileStatusAsync(info->fileDescriptor, block));
 }
 
-void dummyStrings() {
+static void dummyStrings() {
     OSReport("NULL pointer is detected.\n");
     OSReport("NAND library internal error:  bytes value must be illegal.");
     OSReport("NAND library internal error:  inodes value must be illegal.");
@@ -441,7 +441,8 @@ ISFSError nandGetStatus(const char* path, NANDStatus* stat,
                 ISFS_GetAttr((const u8*)absPath, &stat->ownerId, &stat->groupId,
                             &attr, &ownerAcc, &groupAcc, &othersAcc);
             if (result == ISFS_ERROR_OK) {
-                nandComposePerm(&stat->permission, ownerAcc, groupAcc, othersAcc);
+                ((void (*)(u8*, const u32, const u32, const u32))nandComposePerm)(
+                    &stat->permission, ownerAcc, groupAcc, othersAcc);
                 stat->attribute = (u8)attr;
             }
 
@@ -455,13 +456,13 @@ void nandGetStatusCallback(ISFSError result, void* ctxt) {
     if (result == ISFS_ERROR_OK) {
         NANDStatus* stat = (NANDStatus*)(b->status);
         stat->attribute = (u8)(b->attr);
-        nandComposePerm(&(stat->permission), b->ownerAcc, b->groupAcc,
-                        b->othersAcc);
+        ((void (*)(u8*, const u32, const u32, const u32))nandComposePerm)(
+            &(stat->permission), b->ownerAcc, b->groupAcc, b->othersAcc);
     }
     ((NANDAsyncCallback)(b->callback))(nandConvertErrorCode(result), b);
 }
 
-NANDResult NANDGetStatus(const char* path, NANDStatus* stat) {
+static NANDResult NANDGetStatus(const char* path, NANDStatus* stat) {
     if (!nandIsInitialized()) {
         return NAND_RESULT_FATAL_ERROR;
     }
@@ -508,6 +509,7 @@ BOOL nandCheckPathName(const char* path) {
     char absNewPath[64];
     char relativeName[13];
     int len = -1;
+    u8 c;
 
     ASSERTMSGLINE(1266, path, "null pointer is detected in argument of path\n");
 
@@ -518,21 +520,22 @@ BOOL nandCheckPathName(const char* path) {
         u32 i;
         if (nandIsRelativePath(path)) {
             for (i = 0; i < len; i++) {
-                if (!nandCheckCharacter(path[i])) {
+                c = path[i];
+                if (!nandCheckCharacter(c)) {
                     return 0;
                 }
             }
         } else {
             strcpy(absNewPath, path);
-            if (absNewPath[len - 1] == '/' && len - 1 != 0) {
-                absNewPath[len - 1] = 0;
+            if (*(absNewPath + len - 1) == '/' && len - 1 != 0) {
+                *(absNewPath + len - 1) = 0;
             }
 
             nandGetRelativeName(relativeName, absNewPath);
             len = strlen(relativeName);
 
             for (i = 0; i < len; i++) {
-                if (!nandCheckCharacter(relativeName[i])) {
+                if (!nandCheckCharacter((char)relativeName[i])) {
                     return 0;
                 }
             }
@@ -542,7 +545,7 @@ BOOL nandCheckPathName(const char* path) {
     return 1;
 }
 
-BOOL nandCheckCharacter(char character) {
+static BOOL nandCheckCharacter(char character) {
     u32 i;
     const char legal_characters[66] = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_./";
 
@@ -555,7 +558,7 @@ BOOL nandCheckCharacter(char character) {
     return FALSE;
 }
 
-void dummyStrings2() {
+static void dummyStrings2() {
     OSReport("/tmp/count_tmpdir");
     OSReport("countfile");
     OSReport("*number is NULL pointer!");
