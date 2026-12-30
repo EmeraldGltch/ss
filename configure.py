@@ -1512,7 +1512,7 @@ config.libs = [
             Object(Matching, "revolution/mem/mem_allocator.c"),
             Object(Matching, "revolution/mem/mem_list.c"),
             Object(Matching, "revolution/dsp/dsp.c"),
-            Object(NonMatching, "revolution/dsp/dsp_debug.c"),
+            Object(Matching, "revolution/dsp/dsp_debug.c"),
             Object(NonMatching, "revolution/dsp/dsp_task.c"),
             Object(NonMatching, "revolution/esp/esp.c"),
             Object(NonMatching, "revolution/cx/CXStreamingUncompression.c"),
