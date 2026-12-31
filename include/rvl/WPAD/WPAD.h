@@ -39,7 +39,7 @@
 
 #define WPAD_RX_DATASIZE 96
 #define WPAD_COMMAND_CMD_MAX_LEN 24
-#define WPAD_COMMAND_EXT_MAX_LEN 8
+#define WPAD_COMMAND_EXT_MAX_LEN 12
 #define WPAD_COMMAND_BUF_LEN 22
 
 #define WPAD_I2CDEV_SEL_MASK (u32)(0xFF000000)
@@ -141,11 +141,7 @@
 #define SPK_CLK_OFF 0x00
 #define SPK_CLK_ON 0x01
 #define SPK_DERESET 0x01
-#if SDK_AUG2010
 #define SPK_RESET 0x80
-#else
-#define SPK_RESET 0x08
-#endif
 #define SPK_CTRL_PLAY 0x01
 
 /*******************************************************************************
@@ -740,9 +736,7 @@ typedef struct WPADDevConfig {
     WPADAccGravityUnit acc_1g;                      // at 0x26
     u8 motor;                            // at 0x2c
     u8 volume;                           // at 0x2d
-#if SDK_AUG2010
     u8 unk_0x2e[0x30 - 0x2e];
-#endif
 } WPADDevConfig;
 
 typedef struct WPADStick {
@@ -781,20 +775,14 @@ typedef struct WPADExtConfig {
     union {
         WPADFsConfig fs;
         WPADClConfig cl;
-#if SDK_AUG2010
         u8 bytes[0x1c];
-#else
-        u8 bytes[0x18];
-#endif
     };
-#if SDK_AUG2010
     struct WPADMplsConfig {
         WPADMplsCalibration high; // at 0x00
         WPADMplsCalibration low;  // at 0x1c
         u32 calibCRC;             // at 0x38
         u16 calibID;              // at 0x3c
     } mpls;
-#endif
 } WPADExtConfig;
 
 #define LINT_NUM_MAX_LENGTH 64
@@ -826,19 +814,12 @@ typedef struct WPADControlBlock {
     /* 0x801 */ u8 devType;
     /* 0x802 */ u8 devMode;
     /* 0x803 */ s8 devHandle;
-#if SDK_AUG2010
     /* 0x908 */ int at_0x908;
     /* 0x90c */ u8 rxBufIndex;
     /* 0x90d */ s8 at_0x90d;
     /* 0x90e */ u8 dpdDummyObjSize;
     /* 0x90f */ u8 currentDpdCommand;
     /* 0x910 */ u8 pendingDpdCommand;
-#else
-    /* 0x804 */ u16 dpdDummyObjSize;
-    /* 0x806 */ u8 rxBufIndex;
-    /* 0x807 */ u8 reqVolume;
-    /* 0x808 */ WPADCallback reqVolCb;
-#endif
     /* 0x80C */ u8 radioQuality;
     /* 0x80D */ u8 radioQualityOkMs;
     /* 0x80E */ u8 audioFrames;
@@ -848,7 +829,6 @@ typedef struct WPADControlBlock {
     /* 0x81C */ BOOL handshakeFinished;
     /* 0x820 */ BOOL oldFw;
     /* 0x824 */ OSThreadQueue threadQueue;
-#if SDK_AUG2010
     WPADCallback vsmCallback;
     u8 controlMplsBusy;
     u8 mplsCBReadBuf[2];
@@ -872,19 +852,9 @@ typedef struct WPADControlBlock {
     u32 certLintY[1 + 16 + 1];
     u32 certLintBig[LINT_NUM_MAX_BUFSIZ];
     int at_0xae4;
-#endif
     /* 0x830 */ OSTime lastUpdateTime;
-#if SDK_AUG2010
     u16 filterDiff[WPAD_MAX_NZFILTERS];
     u16 filterSame[WPAD_MAX_NZFILTERS];
-#else
-    /* 0x838 */ u16 diffCountDpd;
-    /* 0x83A */ u16 hystCountDpd;
-    /* 0x83C */ u16 diffCountAcc;
-    /* 0x83E */ u16 hystCountAcc;
-    /* 0x840 */ u16 diffCountfsAcc;
-    /* 0x842 */ u16 hystCountfsAcc;
-#endif
     /* 0x844 */ OSTime lastReportSendTime;
     /* 0x850 */ u8 cmdTimeoutAction;
     /* 0x851 */ u8 calibrated;
@@ -902,7 +872,6 @@ typedef struct WPADControlBlock {
     /* 0x8C4 */ u16 packetCnt;
     /* 0x8C6 */ u8 disconnect;
     /* 0x8C7 */ u8 lastReportId;
-#if SDK_AUG2010
     WPADCallback getInfoCB;
     u8 getInfoBusy;
     u8 extState;
@@ -933,33 +902,17 @@ typedef struct WPADControlBlock {
     u8 pendingPwmDuty;
     u8 unk_0xbbe[0xbc0 - 0xbbe];
     u8 extDataBuf[32];
-#else
-    /* 0x8C8 */ u8 extDataBuf[0x8e0 - 0x8c8];
-#endif
 } WPADControlBlock;
 
-#if SDK_AUG2010
 #define DIFF_COUNT_DPD(p_wpd) ((p_wpd)->filterDiff[WPAD_NZFILTER_DPD])
 #define HYST_COUNT_DPD(p_wpd) ((p_wpd)->filterSame[WPAD_NZFILTER_DPD])
 #define DIFF_COUNT_ACC(p_wpd) ((p_wpd)->filterDiff[WPAD_NZFILTER_ACC])
 #define HYST_COUNT_ACC(p_wpd) ((p_wpd)->filterSame[WPAD_NZFILTER_ACC])
 #define DIFF_COUNT_FS_ACC(p_wpd) ((p_wpd)->filterDiff[WPAD_NZFILTER_EXT])
 #define HYST_COUNT_FS_ACC(p_wpd) ((p_wpd)->filterSame[WPAD_NZFILTER_EXT])
-#else
-#define DIFF_COUNT_DPD(p_wpd) ((p_wpd)->diffCountDpd)
-#define HYST_COUNT_DPD(p_wpd) ((p_wpd)->hystCountDpd)
-#define DIFF_COUNT_ACC(p_wpd) ((p_wpd)->diffCountAcc)
-#define HYST_COUNT_ACC(p_wpd) ((p_wpd)->hystCountAcc)
-#define DIFF_COUNT_FS_ACC(p_wpd) ((p_wpd)->diffCountfsAcc)
-#define HYST_COUNT_FS_ACC(p_wpd) ((p_wpd)->hystCountfsAcc)
-#endif
 
-#if SDK_AUG2010
 extern WPADControlBlock* __rvl_p_wpadcb[WPAD_MAX_CONTROLLERS];
 #define _wpdcb __rvl_p_wpadcb
-#else
-extern WPADControlBlock* _wpdcb[WPAD_MAX_CONTROLLERS];
-#endif
 
 extern WPADMEMControlBlock _wmb[WPAD_MAX_CONTROLLERS];
 extern SCBtDeviceInfoArray _scArray;
@@ -1057,6 +1010,7 @@ BOOL WPADGetAcceptConnection(void);
 BOOL OnShutdown(BOOL final, u32 event);
 
 void WPADiCreateKey(s32 chan);
+void WPADiCreateKeyFor3rd(s32 chan);
 void WPADiDecode(s32 chan, void *p_buf, u16 len, u16 offset);
 s32 WPADiHIDParser(u8 chan, u8 *data);
 void WPADiClearQueue(WPADCmdQueue *queue);
@@ -1066,11 +1020,7 @@ BOOL WPADiSendReadData(WPADCmdQueue *queue, void *p_buf, u16 len, u32 addr, WPAD
 BOOL WPADiSendWriteData(WPADCmdQueue *queue, void *p_buf, u16 len, u32 addr, WPADCallback callback);
 BOOL WPADiSendSetPort(WPADCmdQueue *queue, u8 pattern, WPADCallback callback);
 BOOL WPADiSendDPDCSB(WPADCmdQueue *queue, BOOL enable, WPADCallback callback);
-#if SDK_AUG2010
 BOOL WPADiSendGetContStat(WPADCmdQueue *queue, WPADInfo *info, WPADCallback callback);
-#else
-BOOL WPADiSendGetContStat(WPADCmdQueue *queue, WPADInfo *info, u32 addr, WPADCallback callback);
-#endif
 BOOL WPADiSendEnableDPD(WPADCmdQueue *queue, BOOL enable, WPADCallback callback);
 BOOL WPADiSendMuteSpeaker(WPADCmdQueue *queue, BOOL enable, WPADCallback callback);
 BOOL WPADiSendEnableSpeaker(WPADCmdQueue *queue, BOOL enable, WPADCallback callback);

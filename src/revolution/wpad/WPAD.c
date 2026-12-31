@@ -12,11 +12,7 @@ extern volatile BOOL __OSIsReturnToIdle;
 //TODO: this apparently should be aligned to 32 bytes, but
 //      adding ALIGN_DECL breaks codegen in WPADInit
 WPADControlBlock _wpd[WPAD_MAX_CONTROLLERS];
-#if SDK_AUG2010
 WPADControlBlock* __rvl_p_wpadcb[WPAD_MAX_CONTROLLERS];
-#else
-WPADControlBlock* _wpdcb[WPAD_MAX_CONTROLLERS];
-#endif
 
 u8 _sleepTime;
 u8 _dpdSensitivity;
@@ -896,11 +892,7 @@ BOOL WPADiProcessExtCommand(s32 chan) {
     return FALSE;
 }
 
-#if SDK_AUG2010
 BOOL WPADiSendGetContStat(WPADCmdQueue* queue, WPADInfo* info, WPADCallback callback) {
-#else
-BOOL WPADiSendGetContStat(WPADCmdQueue* queue, WPADInfo* info, u32 addr, WPADCallback callback) {
-#endif
     WPADCommand cmd;
     BOOL result;
 
@@ -1018,11 +1010,7 @@ static void firmwareCheckCallback(s32 chan, s32 result) {
     WPADiSendReadData(&p_wpd->stdCmdQueue, p_wpd->wmReadDataBuf, sizeof(WPADGameInfo),
                       WM_ADDR_MEM_GAME_INFO_0 + sizeof(WPADGameInfo), gameInfoCallback2);
     WPADiSendReadData(&p_wpd->stdCmdQueue, p_wpd->wmReadDataBuf, size, addr, setupCallback);
-#if SDK_AUG2010
     WPADiSendGetContStat(&p_wpd->stdCmdQueue, NULL, NULL);
-#else
-    WPADiSendGetContStat(&p_wpd->stdCmdQueue, NULL, 0, NULL);
-#endif
 }
 
 s32 WPADiRetrieveChannel(u8 dev_handle) {
@@ -1722,11 +1710,7 @@ s32 WPADGetInfoAsync(s32 chan, WPADInfo* info, WPADCallback callback) {
         if (!setup) {
             result = WPAD_ERR_BUSY;
         } else {
-#if SDK_AUG2010
             if (WPADiSendGetContStat(&p_wpd->stdCmdQueue, info, callback)) {
-#else
-            if (WPADiSendGetContStat(&p_wpd->stdCmdQueue, info, 0, callback)) {
-#endif
                 result = WPAD_ERR_OK;
             } else {
                 result = WPAD_ERR_BUSY;
@@ -1837,7 +1821,6 @@ BOOL WPADSaveConfig(WPADFlushCallback callback) {
     return result;
 }
 
-#if SDK_AUG2010
 u32 __wpadFmt2Size(u32 fmt) {
     u32 fmtSize;
 
@@ -1884,7 +1867,6 @@ u32 __wpadFmt2Size(u32 fmt) {
 
     return fmtSize;
 }
-#endif
 
 u8 WPADGetRadioSensitivity(s32 chan) {
     WPADControlBlock* p_wpd = _wpdcb[chan];
@@ -1914,7 +1896,6 @@ BOOL WPADGetAcceptConnection(void) {
     }
 }
 
-#if SDK_AUG2010
 void WPADRead(s32 chan, WPADStatus* status) {
     WPADControlBlock* p_wpd = _wpdcb[chan];
     BOOL intrStatus;
@@ -1938,53 +1919,6 @@ void WPADRead(s32 chan, WPADStatus* status) {
 
     OSRestoreInterrupts(intrStatus);
 }
-#else
-void WPADRead(s32 chan, WPADStatus* status) {
-    WPADControlBlock* p_wpd;
-    BOOL intrStatus;
-    u8 step;
-    WPADUnkStatus* src;
-
-    intrStatus = OSDisableInterrupts();
-
-    p_wpd = _wpdcb[chan];
-    src = &p_wpd->rxBufs[(u8)(p_wpd->rxBufIndex == 0)];
-
-    if (p_wpd->status == WPAD_ERR_OK) {
-        if (WPADiIsCoreFormat(p_wpd->dataFormat))
-        {
-            memcpy(status, src, sizeof(WPADStatus));
-        } else if (WPADiIsFsFormat(p_wpd->dataFormat))
-        {
-            memcpy(status, src, sizeof(WPADFSStatus));
-        } else if (WPADiIsClFormat(p_wpd->dataFormat))
-        {
-            memcpy(status, src, sizeof(WPADCLStatus));
-        } else {
-            memcpy(status, src, 0x5A);
-        }
-    } else if (p_wpd->status == WPAD_ERR_BUSY) {
-        memcpy(status, src, sizeof(WPADStatus));
-    } else {
-        if (WPADiIsCoreFormat(p_wpd->dataFormat))
-        {
-            memset(status, 0, sizeof(WPADStatus));
-        } else if (WPADiIsFsFormat(p_wpd->dataFormat))
-        {
-            memset(status, 0, sizeof(WPADFSStatus));
-        } else if (WPADiIsClFormat(p_wpd->dataFormat))
-        {
-            memset(status, 0, sizeof(WPADCLStatus));
-        } else {
-            memset(status, 0, 0x5A);
-        }
-
-        status->err = p_wpd->status;
-    }
-
-    OSRestoreInterrupts(intrStatus);
-}
-#endif
 
 void WPADiCopyOut(s32 chan) {
     WPADControlBlock* p_wpd = _wpdcb[chan];
@@ -2086,16 +2020,8 @@ s32 WPADControlSpeaker(s32 chan, u32 command, WPADCallback callback) {
                     WPADiSendMuteSpeaker(&p_wpd->stdCmdQueue, TRUE, NULL);
                     WPADiSendWriteDataCmd(&p_wpd->stdCmdQueue, SPK_DERESET, SPK_RST_REG, NULL);
                     WPADiSendWriteDataCmd(&p_wpd->stdCmdQueue, SPK_CLK_OFF, SPK_CLK_REG, NULL);
-#if SDK_AUG2010
                     WPADiSendEnableSpeaker(&p_wpd->stdCmdQueue, FALSE, NULL);
-#else
-                    WPADiSendEnableSpeaker(&p_wpd->stdCmdQueue, FALSE, callback);
-#endif
-#if SDK_AUG2010
                     WPADiSendGetContStat(&p_wpd->stdCmdQueue, NULL, callback);
-#else
-                    WPADiSendGetContStat(&p_wpd->stdCmdQueue, NULL, 0, callback);
-#endif
                     OSRestoreInterrupts(enable);
                     return WPAD_ERR_OK;
                 } else {
@@ -2106,9 +2032,7 @@ s32 WPADControlSpeaker(s32 chan, u32 command, WPADCallback callback) {
         } else {
             switch (command) {
             case 1:
-#if SDK_AUG2010
             case 5:
-#endif
                 enable = OSDisableInterrupts();
                 if (WPADiIsAvailableCmdQueue(&p_wpd->stdCmdQueue, 7)) {
                     WPADiSendEnableSpeaker(&p_wpd->stdCmdQueue, TRUE, NULL);
@@ -2116,17 +2040,9 @@ s32 WPADControlSpeaker(s32 chan, u32 command, WPADCallback callback) {
                     WPADiSendWriteDataCmd(&p_wpd->stdCmdQueue, SPK_CLK_ON, SPK_CLK_REG, NULL);
                     WPADiSendWriteDataCmd(&p_wpd->stdCmdQueue, SPK_RESET, SPK_RST_REG, NULL);
                     initCmd[4] = _speakerVolume;
-#if SDK_AUG2010
                     WPADiSendWriteData(&p_wpd->stdCmdQueue, initCmd, sizeof(initCmd), SPK_RST_REG, NULL);
-#else
-                    WPADiSendWriteData(&p_wpd->stdCmdQueue, initCmd, sizeof(initCmd), SPK_RST_REG, callback);
-#endif
                     WPADiSendMuteSpeaker(&p_wpd->stdCmdQueue, FALSE, NULL);
-#if SDK_AUG2010
                     WPADiSendGetContStat(&p_wpd->stdCmdQueue, NULL, callback);
-#else
-                    WPADiSendGetContStat(&p_wpd->stdCmdQueue, NULL, 0, NULL);
-#endif
                     OSRestoreInterrupts(enable);
                     return WPAD_ERR_OK;
                 } else {
@@ -2391,11 +2307,7 @@ s32 WPADControlDpd(s32 chan, u32 command, WPADCallback callback) {
                 if (WPADiIsAvailableCmdQueue(&p_wpd->stdCmdQueue, 3)) {
                     WPADiSendEnableDPD(&p_wpd->stdCmdQueue, FALSE, NULL);
                     WPADiSendDPDCSB(&p_wpd->stdCmdQueue, FALSE, NULL);
-#if SDK_AUG2010
                     WPADiSendGetContStat(&p_wpd->stdCmdQueue, NULL, callback);
-#else
-                    WPADiSendGetContStat(&p_wpd->stdCmdQueue, NULL, 0, callback);
-#endif
 
                     OSRestoreInterrupts(enable);
                     return WPAD_ERR_OK;
@@ -2411,11 +2323,7 @@ s32 WPADControlDpd(s32 chan, u32 command, WPADCallback callback) {
             if (WPADiIsAvailableCmdQueue(&p_wpd->stdCmdQueue, 8)) {
                 WPADiSendEnableDPD(&p_wpd->stdCmdQueue, TRUE, NULL);
                 WPADiSendDPDCSB(&p_wpd->stdCmdQueue, TRUE, NULL);
-#if SDK_AUG2010
                 WPADiSendGetContStat(&p_wpd->stdCmdQueue, NULL, NULL);
-#else
-                WPADiSendGetContStat(&p_wpd->stdCmdQueue, NULL, WM_REG_DPD_30, NULL);
-#endif
                 WPADiSendWriteDataCmd(&p_wpd->stdCmdQueue, 1, WM_REG_DPD_30, NULL);
                 WPADiSendWriteData(&p_wpd->stdCmdQueue, (void*)cfg1[_dpdSensitivity - 1], 9,
                                    WM_REG_DPD_CONFIG_BLOCK_1, NULL);
