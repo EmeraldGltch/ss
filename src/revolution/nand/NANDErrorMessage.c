@@ -134,8 +134,8 @@ const char* const __NANDUnknownErrorMessageChinaKorea[] = {
 
 static void (*NANDErrorFunc)(s32 errorCode);
 
-const char* const* __NANDSetErrorMessageList(s32 errorCode, s32 region) {
-    u8 i = 0;
+static const char* const* __NANDSetErrorMessageList(s32 errorCode, s32 region) {
+    u32 i = 0;
     struct {
         int errorCode;
         int region;
@@ -166,10 +166,10 @@ const char* const* __NANDSetErrorMessageList(s32 errorCode, s32 region) {
         {IOS_ERROR_UNKNOWN,    REGION_CHNKOR, __NANDUnknownErrorMessageChinaKorea},
     };
 
-    while (i < 21) {
-        if (region == errorMessageList[i].region) {
-            if (errorCode == errorMessageList[i].errorCode) {
-                return errorMessageList[i].messageList;
+    while ((u8)i < 21) {
+        if (region == errorMessageList[(u8)i].region) {
+            if (errorCode == errorMessageList[(u8)i].errorCode) {
+                return errorMessageList[(u8)i].messageList;
             }
             i++;
             continue;
