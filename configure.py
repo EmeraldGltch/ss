@@ -1527,7 +1527,7 @@ config.libs = [
             Object(Matching, "revolution/sc/scsystem.c"),
             Object(Matching, "revolution/sc/scapi.c"),
             Object(Matching, "revolution/sc/scapi_prdinfo.c"),
-            Object(NonMatching, "revolution/pad/Pad.c"),
+            Object(Matching, "revolution/pad/Pad.c"),
             Object(NonMatching, "revolution/wpad/WPAD.c"),
             Object(NonMatching, "revolution/wpad/WPADHIDParser.c"),
             Object(NonMatching, "revolution/wpad/WPADEncrypt.c"),

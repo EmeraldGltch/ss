@@ -4,31 +4,17 @@
 
 #include <cstring>
 
-#ifdef SDK_AUG2010
 #define BUILD_DATE "Aug 23 2010"
 #if DEBUG
 #define BUILD_TIME "17:27:55"
 #else
 #define BUILD_TIME "17:33:17"
 #endif
-#elif SDK_SEP2006
-#define BUILD_DATE  "Sep  7 2006"
-#define BUILD_TIME "07:20:50"
-#else
-#define BUILD_DATE "Aug 23 2010"
-#define BUILD_TIME "17:33:17"
-#endif
 
-#ifdef SDK_AUG2010
 #if DEBUG
-const char* __PADVersion = "<< RVL_SDK - PAD \tdebug build: "BUILD_DATE" "BUILD_TIME" (0x4302_145) >>";
+static const char* __PADVersion = "<< RVL_SDK - PAD \tdebug build: "BUILD_DATE" "BUILD_TIME" (0x4302_145) >>";
 #else
-const char* __PADVersion = "<< RVL_SDK - PAD \trelease build: "BUILD_DATE" "BUILD_TIME" (0x4302_145) >>";
-#endif
-#elif SDK_SEP2006
-const char* __PADVersion = "<< RVL_SDK - PAD \trelease build: "BUILD_DATE" "BUILD_TIME" (0x4200_60422) >>";
-#else
-const char* __PADVersion = "<< RVL_SDK - PAD \trelease build: "BUILD_DATE" "BUILD_TIME" (0x4302_145) >>";
+static const char* __PADVersion = "<< RVL_SDK - PAD \trelease build: "BUILD_DATE" "BUILD_TIME" (0x4302_145) >>";
 #endif
 
 #define PAD_ALL                                                                                                        \
@@ -66,9 +52,8 @@ static u32 BarrelBits;
 static u32 Type[4];
 static PADStatus Origin[4];
 
-u32 __PADSpec;
+static u32 __PADSpec;
 
-// prototypes
 static void PADTypeAndStatusCallback(s32 chan, u32 type);
 static u16 GetWirelessID(s32 chan);
 static void SetWirelessID(s32 chan, u16 id);
@@ -88,8 +73,8 @@ static s8 ClampS8(s8 var, s8 org);
 static u8 ClampU8(u8 var, u8 org);
 static void SPEC2_MakeStatus(s32 chan, PADStatus *status, u32 data[2]);
 static BOOL OnShutdown(BOOL f, u32);
-void __PADDisableXPatch(void);
-BOOL __PADDisableRumble(BOOL disable);
+static void __PADDisableXPatch(void);
+static BOOL __PADDisableRumble(BOOL disable);
 
 typedef void (*SPECCallback)(s32, PADStatus*, u32*);
 static SPECCallback MakeStatus = SPEC2_MakeStatus;
@@ -320,7 +305,7 @@ static void PADReceiveCheckCallback(s32 chan, u32 type) {
     }
 }
 
-int PADReset(u32 mask) {
+static int PADReset(u32 mask) {
     BOOL enabled;
     u32 disableBits;
 
@@ -349,7 +334,7 @@ int PADReset(u32 mask) {
     return 1;
 }
 
-BOOL PADRecalibrate(u32 mask) {
+static BOOL PADRecalibrate(u32 mask) {
     BOOL enabled;
     u32 disableBits;
 
@@ -376,7 +361,7 @@ BOOL PADRecalibrate(u32 mask) {
     return 1;
 }
 
-BOOL PADInit() {
+static BOOL PADInit() {
     s32 chan;
     if (Initialized) {
         return 1;
@@ -408,7 +393,7 @@ BOOL PADInit() {
     return PADReset(PAD_CHAN0_BIT | PAD_CHAN1_BIT | PAD_CHAN2_BIT | PAD_CHAN3_BIT);
 }
 
-u32 PADRead(PADStatus* status) {
+static u32 PADRead(PADStatus* status) {
     BOOL enabled;
     s32 chan;
     u32 data[2];
@@ -534,7 +519,7 @@ typedef struct XY {
     u8 count;
 } XY;
 
-void PADSetSamplingRate(u32 msec) {
+static void PADSetSamplingRate(u32 msec) {
     SISetSamplingRate(msec);
 }
 
@@ -544,7 +529,7 @@ void __PADTestSamplingRate(u32 tvmode) {
 }
 #endif
 
-void PADControlAllMotors(const u32* commandArray) {
+static void PADControlAllMotors(const u32* commandArray) {
     BOOL enabled;
     int chan;
     u32 command;
@@ -574,7 +559,7 @@ void PADControlAllMotors(const u32* commandArray) {
     OSRestoreInterrupts(enabled);
 }
 
-void PADControlMotor(s32 chan, u32 command) {
+static void PADControlMotor(s32 chan, u32 command) {
     BOOL enabled;
     u32 chanBit;
 
@@ -594,7 +579,7 @@ void PADControlMotor(s32 chan, u32 command) {
     OSRestoreInterrupts(enabled);
 }
 
-void PADSetSpec(u32 spec) {
+static void PADSetSpec(u32 spec) {
     ASSERTLINE(1346, !Initialized);
     __PADSpec = 0;
 
@@ -615,7 +600,7 @@ void PADSetSpec(u32 spec) {
     Spec = spec;
 }
 
-u32 PADGetSpec(void) {
+static u32 PADGetSpec(void) {
     return Spec;
 }
 
@@ -798,7 +783,7 @@ static void SPEC2_MakeStatus(s32 chan, PADStatus* status, u32 data[2]) {
     #undef abs
 }
 
-int PADGetType(s32 chan, u32* type) {
+static int PADGetType(s32 chan, u32* type) {
     u32 chanBit;
 
     *type = SIGetType(chan);
@@ -809,11 +794,11 @@ int PADGetType(s32 chan, u32* type) {
     return 1;
 }
 
-BOOL PADSync(void) {
+static BOOL PADSync(void) {
     return ResettingBits == 0 && (s32)ResettingChan == 32 && !SIBusy();
 }
 
-void PADSetAnalogMode(u32 mode) {
+static void PADSetAnalogMode(u32 mode) {
     BOOL enabled;
     u32 mask;
 
@@ -853,7 +838,7 @@ static BOOL OnShutdown(BOOL final, u32 event) {
     return TRUE;
 }
 
-void __PADDisableXPatch(void) {
+static void __PADDisableXPatch(void) {
     XPatchBits = 0;
 }
 
@@ -869,7 +854,7 @@ static void SamplingHandler(s16 interrupt, OSContext* context) {
     }
 }
 
-PADSamplingCallback PADSetSamplingCallback(PADSamplingCallback callback) {
+static PADSamplingCallback PADSetSamplingCallback(PADSamplingCallback callback) {
     PADSamplingCallback prev;
 
     prev = SamplingCallback;
@@ -898,7 +883,7 @@ BOOL __PADDisableRecalibration(BOOL disable) {
     return prev;
 }
 
-BOOL __PADDisableRumble(BOOL disable) {
+static BOOL __PADDisableRumble(BOOL disable) {
     BOOL enabled;
     BOOL prev;
 
@@ -912,7 +897,7 @@ BOOL __PADDisableRumble(BOOL disable) {
     return prev;
 }
 
-BOOL PADIsBarrel(s32 chan) {
+static BOOL PADIsBarrel(s32 chan) {
     if (chan < 0 || chan >= 4) {
         return FALSE;
     }
