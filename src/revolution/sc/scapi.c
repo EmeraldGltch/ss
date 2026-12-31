@@ -122,26 +122,94 @@ u32 SCGetCounterBias(void) {
     return bias;
 }
 
-u8 SCGetWpadSensorBarPosition(void) {
-    // NONMATCHING
+BOOL SCGetBtDeviceInfoArray(SCBtDeviceInfoArray* info) {
+    return SCFindByteArrayItem(info, sizeof(SCBtDeviceInfoArray), SC_ITEM_BT_DINF);
+}
+
+BOOL SCSetBtDeviceInfoArray(const SCBtDeviceInfoArray* info) {
+    return SCReplaceByteArrayItem(info, sizeof(SCBtDeviceInfoArray), SC_ITEM_BT_DINF);
+}
+
+BOOL SCGetBtCmpDevInfoArray(SCBtCmpDevInfoArray* info) {
+    return SCFindByteArrayItem(info, sizeof(SCBtCmpDevInfoArray), SC_ITEM_ID_BT_CMPDEV_INFO);
+}
+
+BOOL SCSetBtCmpDevInfoArray(const SCBtCmpDevInfoArray* info) {
+    return SCReplaceByteArrayItem(info, sizeof(SCBtCmpDevInfoArray), SC_ITEM_ID_BT_CMPDEV_INFO);
+}
+
+u32 SCGetBtDpdSensibility(void) {
+    u32 sensibility;
+
+    if (!SCFindU32Item(&sensibility, SC_ITEM_BT_SENS)) {
+        sensibility = 2;
+    } else {
+        if (sensibility < 1) {
+            sensibility = 1;
+        } else if (sensibility > 5) {
+            sensibility = 5;
+        }
+    }
+
+    return sensibility;
+}
+
+BOOL SCGetMplsMoviePlay(void) {
+    BOOL play;
+
+    if (!SCFindBoolItem(&play, SC_ITEM_ID_MOTION_PLUS_MOVIE)) {
+        play = FALSE;
+    }
+
+    return play;
 }
 
 u8 SCGetWpadMotorMode(void) {
-    // NONMATCHING
-}
+    u8 mode;
 
-u8 SCGetWpadSpeakerVolume(void) {
-    // NONMATCHING
-}
+    if (!SCFindU8Item(&mode, SC_ITEM_BT_MOT)) {
+        mode = 1;
+    } else {
+        if (mode != 1) {
+            mode = 0;
+        }
+    }
 
-u8 SCGetBtDpdSensibility(void) {
-    // NONMATCHING
-}
-
-BOOL SCSetWpadSpeakerVolume(u8 volume) {
-    // NONMATCHING
+    return mode;
 }
 
 BOOL SCSetWpadMotorMode(u8 mode) {
-    // NONMATCHING
+    return SCReplaceU8Item(mode, SC_ITEM_BT_MOT);
+}
+
+u8 SCGetWpadSensorBarPosition(void) {
+    u8 pos;
+
+    if (!SCFindU8Item(&pos, SC_ITEM_BT_BAR)) {
+        pos = 0;
+    } else {
+        if (pos != 1) {
+            pos = 0;
+        }
+    }
+
+    return pos;
+}
+
+u8 SCGetWpadSpeakerVolume(void) {
+    u8 volume;
+
+    if (!SCFindU8Item(&volume, SC_ITEM_BT_SPKV)) {
+        volume = 0x59;
+    } else {
+        if (volume > 0x7F) {
+            volume = 0x7F;
+        }
+    }
+
+    return volume;
+}
+
+BOOL SCSetWpadSpeakerVolume(u8 volume) {
+    return SCReplaceU8Item(volume, SC_ITEM_BT_SPKV);
 }
