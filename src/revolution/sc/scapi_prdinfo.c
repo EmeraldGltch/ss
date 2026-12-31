@@ -84,7 +84,7 @@ BOOL __SCF1(const char* keyword, char* buf, u32 bufSize) {
     return FALSE;
 }
 
-BOOL SCGetProductAreaString(char* buf, u32 bufSize) {
+static BOOL SCGetProductAreaString(char* buf, u32 bufSize) {
     return __SCF1("AREA", buf, bufSize);
 }
 
