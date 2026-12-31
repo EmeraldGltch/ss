@@ -40,7 +40,7 @@ s32 nandCalcUsage(u32* fsBlock, u32* inode, const char* dir_list[]) {
     return ret;
 }
 
-ISFSError nandCalcUserUsage(u32* fsBlock, u32* inode) {
+static ISFSError nandCalcUserUsage(u32* fsBlock, u32* inode) {
     return nandCalcUsage(fsBlock, inode, USER_DIR_LIST);
 }
 

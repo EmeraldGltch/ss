@@ -1521,7 +1521,7 @@ config.libs = [
             Object(Matching, "revolution/nand/nand.c"),
             Object(Matching, "revolution/nand/NANDOpenClose.c"),
             Object(Matching, "revolution/nand/NANDCore.c"),
-            Object(NonMatching, "revolution/nand/NANDCheck.c"),
+            Object(Matching, "revolution/nand/NANDCheck.c"),
             Object(NonMatching, "revolution/nand/NANDLogging.c"),
             Object(NonMatching, "revolution/nand/NANDErrorMessage.c"),
             Object(NonMatching, "revolution/sc/scsystem.c"),
