@@ -1608,7 +1608,7 @@ config.libs = [
             Object(NonMatching, "revolution/bte/sdp_server.c"),
             Object(NonMatching, "revolution/bte/sdp_utils.c"),
             Object(Matching, "revolution/ipc/ipcMain.c"),
-            Object(NonMatching, "revolution/ipc/ipcclt.c"),
+            Object(Matching, "revolution/ipc/ipcclt.c"),
             Object(Matching, "revolution/ipc/memory.c"),
             Object(NonMatching, "revolution/ipc/ipcProfile.c"),
             Object(NonMatching, "revolution/fs/fs.c"),

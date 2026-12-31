@@ -95,6 +95,10 @@ static void __ipcSendRequest(void) {
     IPCWriteReg(1, (IPCReadReg(1) & (1 << 5 | 1 << 4)) | 1 << 0);
 }
 
+#pragma push
+#pragma opt_optimizecontrolflow off
+#pragma opt_strength_reduction off
+
 void IpcReplyHandler(s16 interrupt, OSContext* context) {
     OSContext exceptionContext;
     IPCRequest* req;
@@ -139,8 +143,9 @@ void IpcReplyHandler(s16 interrupt, OSContext* context) {
         );
 
         for (i = 0; i < (req->ioctlv.inCount + req->ioctlv.outCount); ++i) {
-            v->vectors[i].base = (v->vectors[i].base) ? (u8*)OSPhysicalToVirtual((u32)v->vectors[i].base) : 0;
-            DCInvalidateRange(v->vectors[i].base, v->vectors[i].length);
+            req->ioctlv.vectors[i].base =
+                (v->vectors[i].base) ? (u8*)OSPhysicalToVirtual((u32)v->vectors[i].base) : 0;
+            DCInvalidateRange(v->vectors[i].base, req->ioctlv.vectors[i].length);
         }
 
         if (__relnchFl && __relnchRpcSave == rep) {
@@ -174,6 +179,8 @@ void IpcReplyHandler(s16 interrupt, OSContext* context) {
 err:
     return;
 }
+
+#pragma pop
 
 static void IpcAckHandler(s16 interrupt, OSContext* context) {
     IPCWriteReg(1, (IPCReadReg(1) & (1 << 5 | 1 << 4)) | 1 << 1);
