@@ -7,29 +7,15 @@
 #include <cstdio>
 #include <wstring.h>
 
-#ifdef SDK_AUG2010
 #define BUILD_DATE "Aug 23 2010"
 #if DEBUG
 #define BUILD_TIME "17:28:24"
 #else
-#define BUILD_TIME "17:33:06"
-#endif
-#elif SDK_SEP2006
-#define BUILD_DATE  "Sep 21 2006"
-#define BUILD_TIME "14:32:13"
-#else
-#define BUILD_DATE "Aug 23 2010"
 #define BUILD_TIME "17:33:46"
 #endif
 
-#ifdef SDK_AUG2010
 #if DEBUG
 const char* __NANDVersion = "<< RVL_SDK - NAND \tdebug build: "BUILD_DATE" "BUILD_TIME" (0x4302_145) >>";
-#else
-const char* __NANDVersion = "<< RVL_SDK - NAND \trelease build: "BUILD_DATE" "BUILD_TIME" (0x4302_145) >>";
-#endif
-#elif SDK_SEP2006
-const char* __NANDVersion = "<< RVL_SDK - NAND \trelease build: "BUILD_DATE" "BUILD_TIME" (0x4200_60422) >>";
 #else
 const char* __NANDVersion = "<< RVL_SDK - NAND \trelease build: "BUILD_DATE" "BUILD_TIME" (0x4302_145) >>";
 #endif
@@ -47,6 +33,7 @@ static char s_homeDir[64] ALIGN_DECL(32) = "";
 static BOOL nandOnShutdown(BOOL final, u32 event);
 void nandConvertPath(char* abspath, const char* wd, const char* relpath);
 static void nandShutdownCallback(ISFSError result, void* ctxt);
+void nandChangeDirCallback(ISFSError result, void* ctxt);
 
 static OSShutdownFunctionInfo s_shutdownFuncInfo = {
     nandOnShutdown,
@@ -171,7 +158,7 @@ BOOL nandIsRelativePath(const char* path) {
     }
 }
 
-BOOL nandIsAbsolutePath(const char* path) {
+static BOOL nandIsAbsolutePath(const char* path) {
     if (nandIsRelativePath(path)) {
         return FALSE;
     } else {
@@ -203,9 +190,12 @@ BOOL nandIsInitialized(void) {
     }
 }
 
-void nandReportErrorCode(const ISFSError err) {
-    // NONMATCHING
-    return;
+inline void nandReportErrorCode(const ISFSError err) {
+    if (err < IOS_ERROR_INVALID_SIZE) {
+        if (err < -100) {
+            err < 0;
+        }
+    }
 }
 
 void nandLoggingCallback(BOOL, ISFSError err) {
@@ -410,11 +400,64 @@ static void nandShutdownCallback(ISFSError result, void* ctxt) {
     *(BOOL*)ctxt = TRUE;
 }
 
-// NOTE: function doesn't exist in TP debug, needed for string data
+ISFSError nandChangeDir(const char* path, NANDCommandBlock* block, BOOL async_flag, BOOL privilege_flag) {
+    if (async_flag) {
+        nandGenerateAbsPath(block->absPath, path);
+        if (!privilege_flag && nandIsPrivatePath(block->absPath)) {
+            return ISFS_ERROR_ACCESS;
+        }
+        return ISFS_ReadDirAsync((const u8*)block->absPath, NULL, &block->num, nandChangeDirCallback, block);
+    } else {
+        u32 dmy = 0;
+        char absPath[64] = "";
+        ISFSError ret;
+
+        nandGenerateAbsPath(absPath, path);
+        if (!privilege_flag && nandIsPrivatePath(absPath)) {
+            return ISFS_ERROR_ACCESS;
+        }
+
+        ret = ISFS_ReadDir((const u8*)absPath, NULL, &dmy);
+        if (ret == 0) {
+            BOOL enabled = OSDisableInterrupts();
+            strcpy(s_currentDir, absPath);
+            OSRestoreInterrupts(enabled);
+        }
+        return ret;
+    }
+}
+
+NANDResult NANDChangeDir(const char* path) {
+    if (!nandIsInitialized()) {
+        return NAND_RESULT_FATAL_ERROR;
+    }
+
+    return nandConvertErrorCode(nandChangeDir(path, NULL, FALSE, FALSE));
+}
+
+void nandChangeDirCallback(ISFSError result, void* ctxt) {
+    NANDCommandBlock* b = (NANDCommandBlock*)ctxt;
+
+    if (result == 0) {
+        BOOL enabled = OSDisableInterrupts();
+        strcpy(s_currentDir, b->absPath);
+        OSRestoreInterrupts(enabled);
+    }
+
+    ((NANDAsyncCallback)(b->callback))(nandConvertErrorCode(result), b);
+}
+
 NANDResult NANDGetCurrentDir(char* path) {
-    (void)path;
-    OSReport("NANDGetCurrentDir");
-    return 0;
+    BOOL enabled;
+
+    if (!nandIsInitialized()) {
+        return NAND_RESULT_FATAL_ERROR;
+    }
+
+    enabled = OSDisableInterrupts();
+    strcpy(path, s_currentDir);
+    OSRestoreInterrupts(enabled);
+    return NAND_RESULT_OK;
 }
 
 NANDResult NANDGetHomeDir(char* path) {

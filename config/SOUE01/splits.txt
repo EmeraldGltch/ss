@@ -3649,10 +3649,10 @@ revolution/nand/NANDOpenClose.c:
 revolution/nand/NANDCore.c:
 	.text       start:0x803D2BC0 end:0x803D3F2C align:16
 	.rodata     start:0x804F53B8 end:0x804F5500
-	.data       start:0x80562180 end:0x805622D0
+	.data       start:0x80562180 end:0x805622CF
 	.sdata      start:0x80574AD8 end:0x80574B00
-	.sbss       start:0x80576370 end:0x80576378
-	.bss        start:0x805EE1A0 end:0x805EE200
+	.sbss       start:0x80576370 end:0x80576374
+	.bss        start:0x805EE1A0 end:0x805EE1E0
 
 revolution/nand/NANDCheck.c:
 	.text       start:0x803D3F30 end:0x803D40F8 align:16

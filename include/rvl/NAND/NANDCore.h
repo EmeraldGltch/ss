@@ -16,7 +16,7 @@ BOOL nandIsUnderPrivatePath(const char *path);
 BOOL nandIsRelativePath(const char *path);
 BOOL nandIsAbsolutePath(const char *path);
 BOOL nandIsInitialized(void);
-void nandReportErrorCode(s32 result) DONT_INLINE;
+void nandReportErrorCode(s32 result);
 NANDResult nandConvertErrorCode(s32 result);
 void nandGenerateAbsPath(char *abs, const char *rel);
 void nandGetParentDirectory(char *dir, const char *path);
