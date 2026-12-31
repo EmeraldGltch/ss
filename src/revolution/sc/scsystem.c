@@ -2,31 +2,16 @@
 #include <rvl/sc.h>
 
 #include <cstring>
-// #include <mem.h>
 
-#ifdef SDK_AUG2010
 #define BUILD_DATE "Aug 23 2010"
 #if DEBUG
 #define BUILD_TIME "17:28:26"
 #else
-#define BUILD_TIME "17:33:06"
-#endif
-#elif SDK_SEP2006
-#define BUILD_DATE "Sep 21 2006"
-#define BUILD_TIME "14:32:13"
-#else
-#define BUILD_DATE "Aug 23 2010"
 #define BUILD_TIME "17:33:48"
 #endif
 
-#ifdef SDK_AUG2010
 #if DEBUG
 const char* __SCVersion = "<< RVL_SDK - SC \tdebug build: " BUILD_DATE " " BUILD_TIME " (0x4302_145) >>";
-#else
-const char* __SCVersion = "<< RVL_SDK - SC \trelease build: " BUILD_DATE " " BUILD_TIME " (0x4302_145) >>";
-#endif
-#elif SDK_SEP2006
-const char* __SCVersion = "<< RVL_SDK - SC \trelease build: " BUILD_DATE " " BUILD_TIME " (0x4200_60422) >>";
 #else
 const char* __SCVersion = "<< RVL_SDK - SC \trelease build: " BUILD_DATE " " BUILD_TIME " (0x4302_145) >>";
 #endif
@@ -552,14 +537,14 @@ void DeleteItemByID(SCItemID id) {
         targetRef = refp[-id];
 
         if (targetRef != 0 && ItemNumTotal != 0) {
-            itemOfsTop = (u16*)(conf + 4);
+            itemOfsTop = (u16*)(conf + 6);
             itemOfsTargetp = (u16*)(conf + targetRef);
             itemOfsEndp = itemOfsTop + ItemNumTotal;
             initialTopOfFreeSpace = *itemOfsEndp;
             shrinkSize = 2 + (itemOfsTargetp[1] - itemOfsTargetp[0]);
 
-            moveSize = *itemOfsTargetp - (targetRef + 4);
-            memmove(conf + targetRef, conf + targetRef + 4, moveSize);
+            moveSize = *itemOfsTargetp - (targetRef + 2);
+            memmove(conf + targetRef, conf + targetRef + 2, moveSize);
 
             for (itemOfsp = itemOfsEndp - 1; itemOfsp >= itemOfsTop; itemOfsp--) {
                 if (itemOfsp < itemOfsTargetp) {
@@ -603,7 +588,7 @@ BOOL CreateItemByID(SCItemID id, SCType type, const u8* data, u32 size) {
     u16* itemOfsEndp;
     u16* itemOfsp;
 
-    if (id < ItemIDMaxPlus1 && data != NULL && ItemNumTotal < 0xFFFF && ItemIDOffsetTblOffset != 0) {
+    if (id < ItemIDMaxPlus1 && data != (void*)0 && ItemNumTotal < 0xFFFF && ItemIDOffsetTblOffset != 0) {
         switch (type) {
         case 0xE0:
         case 0x60:
@@ -636,7 +621,7 @@ BOOL CreateItemByID(SCItemID id, SCType type, const u8* data, u32 size) {
 
         packedSize += size;
 
-        while ((name = tblp->name) != NULL) {
+        while ((name = tblp->name) != (void*)0) {
             if (tblp->id == id) {
                 break;
             }
@@ -644,7 +629,7 @@ BOOL CreateItemByID(SCItemID id, SCType type, const u8* data, u32 size) {
             tblp++;
         }
 
-        if (name == NULL) {
+        if (name == (void*)0) {
             goto error;
         }
 
@@ -704,7 +689,7 @@ BOOL SCFindByteArrayItem(void* data, u32 size, SCItemID id) {
     BOOL result = FALSE;
     BOOL enabled = OSDisableInterrupts();
 
-    if (data != NULL && FindItemByID(id, &item) && item.typeByteArray != 0 && item.dataSize == size) {
+    if (data != (void*)0 && FindItemByID(id, &item) && item.typeByteArray != 0 && item.dataSize == size) {
         memcpy(data, item.data, size);
         result = TRUE;
     }
@@ -718,7 +703,7 @@ BOOL SCReplaceByteArrayItem(const void* data, u32 size, SCItemID id) {
     BOOL result = FALSE;
     BOOL enabled = OSDisableInterrupts();
 
-    if (data != NULL) {
+    if (data != (void*)0) {
         if (FindItemByID(id, &item)) {
             if (item.typeByteArray != 0 && item.dataSize == size) {
                 if (memcmp(item.data, data, size) != 0) {
@@ -740,7 +725,7 @@ finish:
     return result;
 }
 
-BOOL SCFindIntegerItem(void* data, SCItemID id, SCType type) {
+static BOOL SCFindIntegerItem(void* data, SCItemID id, SCType type) {
     SCItem item;
     BOOL result = FALSE;
     BOOL enabled = OSDisableInterrupts();
@@ -757,7 +742,7 @@ BOOL SCFindIntegerItem(void* data, SCItemID id, SCType type) {
     return result;
 }
 
-BOOL SCReplaceIntegerItem(const void* data, SCItemID id, SCType type) {
+static BOOL SCReplaceIntegerItem(const void* data, SCItemID id, SCType type) {
     SCItem item;
     BOOL result = FALSE;
     BOOL enabled = OSDisableInterrupts();
@@ -795,6 +780,28 @@ BOOL SCFindU32Item(u32* data, SCItemID id) {
     return SCFindIntegerItem(data, id, 0xA0);
 }
 
+BOOL SCFindBoolItem(BOOL* data, SCItemID id) {
+    SCItem item;
+    BOOL enabled;
+    BOOL result = FALSE;
+    u8 value;
+    enabled = OSDisableInterrupts();
+
+    if (FindItemByID(id, &item) && item.typeInteger == 0xE0) {
+        memcpy(&value, item.data, item.dataSize);
+        result = TRUE;
+    }
+
+    OSRestoreInterrupts(enabled);
+
+    if (result) {
+        *data = value ? TRUE : FALSE;
+        return TRUE;
+    }
+
+    return FALSE;
+}
+
 BOOL SCReplaceU8Item(u8 data, SCItemID id) {
     return SCReplaceIntegerItem(&data, id, 0x60);
 }
@@ -815,7 +822,7 @@ void SCFlushAsync(SCFlushCallback callback) {
     if (status == 0) {
         SetBgJobStatus(1);
 
-        if (callback == NULL) {
+        if (callback == (void*)0) {
             callback = __SCFlushSyncCallback;
         }
 
@@ -956,7 +963,7 @@ static void FinishFromFlush(void) {
         ctrl->flushCallback = NULL;
         callback(ctrl->flushResult);
 
-        if (ctrl->threadQueue.head != NULL) {
+        if (ctrl->threadQueue.head != (void*)0) {
             OSWakeupThread(&ctrl->threadQueue);
         }
     }
