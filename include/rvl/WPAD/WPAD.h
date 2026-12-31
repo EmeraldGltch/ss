@@ -707,7 +707,7 @@ typedef struct WPADMEMControlBlock {
 typedef struct WPADMemBlock {
     BOOL busy;         // at 0x00
     const u8* data;    // at 0x04
-    BOOL len;          // at 0x08
+    u16 len;           // at 0x08
     BOOL addr;         // at 0x0c
     WPADCallback cb;   // at 0x10
 } WPADMemBlock;        // size 0x14

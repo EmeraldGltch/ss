@@ -1531,7 +1531,7 @@ config.libs = [
             Object(NonMatching, "revolution/wpad/WPAD.c"),
             Object(NonMatching, "revolution/wpad/WPADHIDParser.c"),
             Object(Matching, "revolution/wpad/WPADEncrypt.c"),
-            Object(NonMatching, "revolution/wpad/WPADMem.c"),
+            Object(Matching, "revolution/wpad/WPADMem.c"),
             Object(NonMatching, "revolution/wpad/lint.c"),
             Object(NonMatching, "revolution/wud/WUD.c"),
             Object(NonMatching, "revolution/wud/WUDHIDHost.c"),

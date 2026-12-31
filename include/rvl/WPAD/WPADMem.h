@@ -35,6 +35,8 @@ enum WPADExtRegType_et {
  * functions
  */
 
+void WPADiClearMemBlock(WPADChannel chan);
+
 WPADResult
 WPADWriteExtReg(WPADChannel chan, const void *data, u16 length, WPADExtRegType extReg, u16 address, WPADCallback cb);
 
